@@ -131,16 +131,19 @@ const DB = {
   },
 
   /** Sincroniza el progreso de un módulo específico a Supabase */
-  _syncProgresoSupabase(userId, moduloId, modProg) {
+  async _syncProgresoSupabase(userId, moduloId, modProg) {
     if (!this._useSupabase) return;
-    this._supabase.from('progreso').upsert({
-      user_id: userId, modulo_id: moduloId,
-      pantallas_vistas: modProg.pantallasVistas,
-      aprobado: modProg.aprobado,
-      intentos: modProg.intentos,
-      fecha_aprobacion: modProg.fechaAprobacion
-    }, { onConflict: 'user_id,modulo_id' })
-      .catch(e => console.error('[DB] Error sync progreso:', e));
+    try {
+      await this._supabase.from('progreso').upsert({
+        user_id: userId, modulo_id: moduloId,
+        pantallas_vistas: modProg.pantallasVistas,
+        aprobado: modProg.aprobado,
+        intentos: modProg.intentos,
+        fecha_aprobacion: modProg.fechaAprobacion
+      }, { onConflict: 'user_id,modulo_id' });
+    } catch (e) {
+      console.error('[DB] Error sync progreso:', e);
+    }
   },
 
   // ----------------------------------------------------------
@@ -154,11 +157,14 @@ const DB = {
   },
 
   /** Guarda el array completo de usuarios */
-  setUsuarios(arr) {
+  async setUsuarios(arr) {
     if (this._useSupabase) {
       this._cache.usuarios = arr;
-      this._supabase.from('usuarios').upsert(arr.map(u => this._mapUsuarioToDB(u)), { onConflict: 'id' })
-        .catch(e => console.error('[DB] Error sync usuarios:', e));
+      try {
+        await this._supabase.from('usuarios').upsert(arr.map(u => this._mapUsuarioToDB(u)), { onConflict: 'id' });
+      } catch (e) {
+        console.error('[DB] Error sync usuarios:', e);
+      }
     } else {
       localStorage.setItem('sgsstdb_usuarios', JSON.stringify(arr));
     }
@@ -346,11 +352,14 @@ const DB = {
   },
 
   /** Guarda el array de módulos */
-  setModulos(arr) {
+  async setModulos(arr) {
     if (this._useSupabase) {
       this._cache.modulos = arr;
-      this._supabase.from('modulos').upsert(arr.map(m => this._mapModuloToDB(m)), { onConflict: 'id' })
-        .catch(e => console.error('[DB] Error sync modulos:', e));
+      try {
+        await this._supabase.from('modulos').upsert(arr.map(m => this._mapModuloToDB(m)), { onConflict: 'id' });
+      } catch (e) {
+        console.error('[DB] Error sync modulos:', e);
+      }
     } else {
       localStorage.setItem('sgsstdb_modulos', JSON.stringify(arr));
     }
