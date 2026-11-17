@@ -31,12 +31,19 @@ const SupabaseAPI = {
       const payload = {
         id: userId,
         nombre: usuario.nombre,
-        email: usuario.correo || usuario.email || usuario.username || 'user@hospital.com',
-        contraseña: usuario.password,
+        documento: usuario.documento,
+        cargo: usuario.cargo,
+        area: usuario.area,
+        vinculacion: usuario.vinculacion,
+        sede: usuario.sede,
+        correo: usuario.correo || usuario.email || 'user@hospital.com',
+        tipo_formacion: usuario.tipoFormacion,
+        acepta_privacidad: usuario.aceptaPrivacidad || false,
+        username: usuario.username,
+        password: usuario.password,
         rol: usuario.rol || 'invitado',
         activo: usuario.activo !== undefined ? usuario.activo : true,
-        fecha_creacion: new Date().toISOString(),
-        fecha_actualizacion: new Date().toISOString()
+        fecha_registro: new Date().toISOString()
       };
 
       const response = await fetch(`${this.BASE_URL}/usuarios`, {
@@ -138,6 +145,119 @@ const SupabaseAPI = {
     } catch (e) {
       console.warn('[SupabaseAPI] Error upsertProgreso:', e.message);
       return { ok: false };
+    }
+  },
+
+  /**
+   * Actualiza un módulo (contenido, pantallas, preguntas)
+   */
+  async updateModulo(modulo) {
+    try {
+      const payload = {
+        numero: modulo.numero,
+        titulo: modulo.titulo,
+        descripcion: modulo.descripcion || '',
+        icono: modulo.icono || '',
+        color: modulo.color || '',
+        pantallas: JSON.stringify(modulo.pantallas || []),
+        preguntas: JSON.stringify(modulo.preguntas || [])
+      };
+
+      const response = await fetch(`${this.BASE_URL}/modulos?id=eq.${modulo.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': this.ANON_KEY,
+          'Authorization': `Bearer ${this.ANON_KEY}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        console.error('[SupabaseAPI] Error updateModulo:', err);
+        throw new Error(err.message || `Error ${response.status}`);
+      }
+
+      console.log('[SupabaseAPI] ✅ Módulo actualizado:', modulo.id);
+      return { ok: true };
+    } catch (e) {
+      console.error('[SupabaseAPI] ❌ Error updateModulo:', e.message);
+      return { ok: false, error: e.message };
+    }
+  },
+
+  /**
+   * Elimina un usuario (admin only)
+   */
+  async deleteUsuario(userId) {
+    try {
+      const response = await fetch(`${this.BASE_URL}/usuarios?id=eq.${userId}`, {
+        method: 'DELETE',
+        headers: {
+          'apikey': this.ANON_KEY,
+          'Authorization': `Bearer ${this.ANON_KEY}`
+        }
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        console.error('[SupabaseAPI] Error deleteUsuario:', err);
+        throw new Error(err.message || `Error ${response.status}`);
+      }
+
+      console.log('[SupabaseAPI] ✅ Usuario eliminado:', userId);
+      return { ok: true };
+    } catch (e) {
+      console.error('[SupabaseAPI] ❌ Error deleteUsuario:', e.message);
+      return { ok: false, error: e.message };
+    }
+  },
+
+  /**
+   * Guarda la configuración del certificado
+   */
+  async saveCertConfig(config) {
+    try {
+      const payload = {
+        config: JSON.stringify(config)
+      };
+
+      // Intenta actualizar; si no existe, inserta
+      const response = await fetch(`${this.BASE_URL}/cert_config?id=eq.1`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': this.ANON_KEY,
+          'Authorization': `Bearer ${this.ANON_KEY}`,
+          'Prefer': 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        // Si falla el PATCH, intenta INSERT
+        const insertResponse = await fetch(`${this.BASE_URL}/cert_config`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': this.ANON_KEY,
+            'Authorization': `Bearer ${this.ANON_KEY}`
+          },
+          body: JSON.stringify({ id: 1, ...payload })
+        });
+
+        if (!insertResponse.ok) {
+          const err = await insertResponse.json();
+          throw new Error(err.message || `Error ${insertResponse.status}`);
+        }
+      }
+
+      console.log('[SupabaseAPI] ✅ Configuración de certificado guardada');
+      return { ok: true };
+    } catch (e) {
+      console.error('[SupabaseAPI] ❌ Error saveCertConfig:', e.message);
+      return { ok: false, error: e.message };
     }
   }
 };

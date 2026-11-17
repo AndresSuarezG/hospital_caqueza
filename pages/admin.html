@@ -377,6 +377,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js"></script>
+  <script src="../js/supabase-api.js"></script>
   <script src="../js/database.js"></script>
   <script src="../js/auth.js"></script>
   <script>
@@ -739,6 +740,19 @@
         icono: document.getElementById('edit-pant-icono').value.trim()
       };
       DB.actualizarModulo(modId, { pantallas });
+      
+      // SINCRONIZAR A SUPABASE
+      if (typeof window.SupabaseAPI !== 'undefined') {
+        const modActualizado = DB.getModuloById(modId);
+        window.SupabaseAPI.updateModulo(modActualizado).then(result => {
+          if (result.ok) {
+            console.log('[Admin] Pantalla sincronizada a Supabase');
+          } else {
+            console.warn('[Admin] Error sincronizando pantalla:', result.error);
+          }
+        });
+      }
+      
       closeModal('modal-editar-pantalla');
       renderModulosEdit();
       showToast('<i class="fas fa-circle-check"></i> Pantalla actualizada correctamente.');
@@ -843,6 +857,19 @@
       };
 
       DB.actualizarModulo(modId, { preguntas });
+      
+      // SINCRONIZAR A SUPABASE
+      if (typeof window.SupabaseAPI !== 'undefined') {
+        const modActualizado = DB.getModuloById(modId);
+        window.SupabaseAPI.updateModulo(modActualizado).then(result => {
+          if (result.ok) {
+            console.log('[Admin] Pregunta sincronizada a Supabase');
+          } else {
+            console.warn('[Admin] Error sincronizando pregunta:', result.error);
+          }
+        });
+      }
+      
       closeModal('modal-editar-pregunta');
       cargarPreguntas();
       showToast('<i class="fas fa-circle-check"></i> Pregunta actualizada correctamente.');
@@ -859,6 +886,18 @@
     function confirmarEliminarUsuario() {
       const userId = document.getElementById('eliminar-usuario-id').value;
       DB.eliminarUsuario(userId);
+      
+      // SINCRONIZAR A SUPABASE
+      if (typeof window.SupabaseAPI !== 'undefined') {
+        window.SupabaseAPI.deleteUsuario(userId).then(result => {
+          if (result.ok) {
+            console.log('[Admin] Usuario eliminado de Supabase');
+          } else {
+            console.warn('[Admin] Error eliminando usuario de Supabase:', result.error);
+          }
+        });
+      }
+      
       closeModal('modal-eliminar-usuario');
       renderUsuarios();
       showToast('<i class="fas fa-trash-can"></i> Usuario eliminado.');
@@ -941,6 +980,18 @@
         prefijoCodigo:document.getElementById('ce-prefijo').value.trim()       || CERT_DEFAULTS.prefijoCodigo,
       };
       localStorage.setItem(CERT_CONFIG_KEY, JSON.stringify(cfg));
+      
+      // SINCRONIZAR A SUPABASE
+      if (typeof window.SupabaseAPI !== 'undefined') {
+        window.SupabaseAPI.saveCertConfig(cfg).then(result => {
+          if (result.ok) {
+            console.log('[Admin] Certificado config sincronizado a Supabase');
+          } else {
+            console.warn('[Admin] Error sincronizando certificado config:', result.error);
+          }
+        });
+      }
+      
       renderCertPreview(cfg);
       const alertEl = document.getElementById('cert-config-alert');
       alertEl.innerHTML = '<i class="fas fa-circle-check"></i> Configuración guardada. Los nuevos certificados usarán estos datos.';
