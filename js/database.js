@@ -118,7 +118,8 @@ const DB = {
     return {
       id: row.id, numero: row.numero, titulo: row.titulo,
       descripcion: row.descripcion, icono: row.icono, color: row.color,
-      pantallas: row.pantallas || [], preguntas: row.preguntas || []
+      pantallas: typeof row.pantallas === 'string' ? JSON.parse(row.pantallas || '[]') : (row.pantallas || []),
+      preguntas: typeof row.preguntas === 'string' ? JSON.parse(row.preguntas || '[]') : (row.preguntas || [])
     };
   },
 
@@ -126,7 +127,8 @@ const DB = {
     return {
       id: m.id, numero: m.numero, titulo: m.titulo,
       descripcion: m.descripcion, icono: m.icono, color: m.color,
-      pantallas: m.pantallas, preguntas: m.preguntas
+      pantallas: JSON.stringify(m.pantallas || []), 
+      preguntas: JSON.stringify(m.preguntas || [])
     };
   },
 
