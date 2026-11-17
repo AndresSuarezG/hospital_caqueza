@@ -262,7 +262,10 @@ const DB = {
         activo: true
       }
     ];
-    this.setUsuarios(usuarios);
+    // Guardar solo en localStorage, sin intentar sincronizar a Supabase
+    localStorage.setItem('sgsstdb_usuarios', JSON.stringify(usuarios));
+    this._cache.usuarios = usuarios;
+    console.log('[DB] Usuarios seed cargados en localStorage.');
   },
 
   // ----------------------------------------------------------
@@ -1248,7 +1251,10 @@ const DB = {
         ]
       }
     ];
-    this.setModulos(modulos);
+    // Guardar solo en localStorage, sin intentar sincronizar a Supabase
+    localStorage.setItem('sgsstdb_modulos', JSON.stringify(modulos));
+    this._cache.modulos = modulos;
+    console.log('[DB] Módulos seed cargados en localStorage.');
   }
 };
 
