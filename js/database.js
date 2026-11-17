@@ -51,40 +51,51 @@ const DB = {
 
   /** Inicialización desde Supabase: carga datos a caché local */
   async _initSupabase() {
-    // Cargar usuarios
-    const { data: usuarios, error: e1 } = await this._supabase.from('usuarios').select('*');
-    if (e1) throw e1;
-    this._cache.usuarios = (usuarios || []).map(r => this._mapUsuarioFromDB(r));
+    try {
+      // Cargar usuarios
+      const { data: usuarios, error: e1 } = await this._supabase.from('usuarios').select('*');
+      if (e1) throw e1;
+      this._cache.usuarios = (usuarios || []).map(r => this._mapUsuarioFromDB(r));
 
-    // Cargar módulos
-    const { data: modulos, error: e2 } = await this._supabase.from('modulos').select('*');
-    if (e2) throw e2;
-    this._cache.modulos = (modulos || []).map(r => this._mapModuloFromDB(r)).sort((a, b) => a.numero - b.numero);
+      // Cargar módulos
+      const { data: modulos, error: e2 } = await this._supabase.from('modulos').select('*');
+      if (e2) throw e2;
+      this._cache.modulos = (modulos || []).map(r => this._mapModuloFromDB(r)).sort((a, b) => a.numero - b.numero);
 
-    // Cargar progreso
-    const { data: progreso, error: e3 } = await this._supabase.from('progreso').select('*');
-    this._cache.progreso = {};
-    if (!e3 && progreso) {
-      progreso.forEach(p => {
-        if (!this._cache.progreso[p.user_id]) {
-          this._cache.progreso[p.user_id] = { userId: p.user_id, modulos: {} };
+      // Cargar progreso
+      const { data: progreso, error: e3 } = await this._supabase.from('progreso').select('*');
+      this._cache.progreso = {};
+      if (!e3 && progreso) {
+        progreso.forEach(p => {
+          if (!this._cache.progreso[p.user_id]) {
+            this._cache.progreso[p.user_id] = { userId: p.user_id, modulos: {} };
+          }
+          this._cache.progreso[p.user_id].modulos[p.modulo_id] = {
+            pantallasVistas: p.pantallas_vistas || [],
+            aprobado: p.aprobado || false,
+            intentos: p.intentos || [],
+            fechaAprobacion: p.fecha_aprobacion
+          };
+        });
+      }
+
+      // Si no hay módulos en Supabase, cargar desde localStorage
+      if (this._cache.modulos.length === 0) {
+        const modLocal = JSON.parse(localStorage.getItem('sgsstdb_modulos') || '[]');
+        if (modLocal.length > 0) {
+          this._cache.modulos = modLocal;
+          console.log('[DB] Módulos cargados desde localStorage.');
+        } else {
+          this._seedModulos(); // Seed si tampoco hay en localStorage
         }
-        this._cache.progreso[p.user_id].modulos[p.modulo_id] = {
-          pantallasVistas: p.pantallas_vistas || [],
-          aprobado: p.aprobado || false,
-          intentos: p.intentos || [],
-          fechaAprobacion: p.fecha_aprobacion
-        };
-      });
-    }
+      }
 
-    // Seed si no hay módulos en Supabase
-    if (this._cache.modulos.length === 0) {
-      this._seedModulos(); // llama a setModulos() que inserta en Supabase
-    }
-    // Seed si no hay admin en Supabase
-    if (!this._cache.usuarios.find(u => u.rol === 'admin')) {
-      this._seedUsuarios(); // llama a setUsuarios() que hace upsert en Supabase
+      // Si no hay admin, crear desde seed
+      if (!this._cache.usuarios.find(u => u.rol === 'admin')) {
+        this._seedUsuarios();
+      }
+    } catch (e) {
+      throw e;
     }
   },
 
@@ -160,15 +171,18 @@ const DB = {
 
   /** Guarda el array completo de usuarios */
   async setUsuarios(arr) {
+    // Siempre guardar en localStorage
+    localStorage.setItem('sgsstdb_usuarios', JSON.stringify(arr));
+    this._cache.usuarios = arr;
+    
+    // Opcionalmente intentar sincronizar con Supabase (sin fallar si hay error)
     if (this._useSupabase) {
-      this._cache.usuarios = arr;
       try {
         await this._supabase.from('usuarios').upsert(arr.map(u => this._mapUsuarioToDB(u)));
+        console.log('[DB] Usuarios sincronizados a Supabase.');
       } catch (e) {
-        console.error('[DB] Error sync usuarios:', e);
+        console.warn('[DB] No se pudo sincronizar usuarios a Supabase, pero se guardaron en localStorage:', e.message);
       }
-    } else {
-      localStorage.setItem('sgsstdb_usuarios', JSON.stringify(arr));
     }
   },
 
@@ -355,15 +369,18 @@ const DB = {
 
   /** Guarda el array de módulos */
   async setModulos(arr) {
+    // Siempre guardar en localStorage
+    localStorage.setItem('sgsstdb_modulos', JSON.stringify(arr));
+    this._cache.modulos = arr;
+    
+    // Opcionalmente intentar sincronizar con Supabase (sin fallar si hay error)
     if (this._useSupabase) {
-      this._cache.modulos = arr;
       try {
         await this._supabase.from('modulos').upsert(arr.map(m => this._mapModuloToDB(m)));
+        console.log('[DB] Módulos sincronizados a Supabase.');
       } catch (e) {
-        console.error('[DB] Error sync modulos:', e);
+        console.warn('[DB] No se pudo sincronizar módulos a Supabase, pero se guardaron en localStorage:', e.message);
       }
-    } else {
-      localStorage.setItem('sgsstdb_modulos', JSON.stringify(arr));
     }
   },
 
