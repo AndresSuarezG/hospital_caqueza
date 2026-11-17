@@ -203,8 +203,17 @@ const DB = {
     if (usuarios.find(u => u.documento === datos.documento)) {
       return { ok: false, msg: 'Ya existe un usuario con ese número de documento.' };
     }
+    
+    // Generar UUID válido para Supabase
+    let userId;
+    if (typeof generateUUID === 'function') {
+      userId = generateUUID();
+    } else {
+      userId = 'usr_' + Date.now();
+    }
+    
     const nuevo = {
-      id: 'usr_' + Date.now(),
+      id: userId,
       nombre: datos.nombre,
       documento: datos.documento,
       cargo: datos.cargo,
@@ -224,12 +233,16 @@ const DB = {
     this.setUsuarios(usuarios);
     
     // Sincronizar directamente a Supabase si está disponible
-    if (typeof SupabaseAPI !== 'undefined' && window.SupabaseAPI) {
+    if (typeof window.SupabaseAPI !== 'undefined' && window.SupabaseAPI) {
       window.SupabaseAPI.insertUsuario(nuevo).then(result => {
         if (result.ok) {
-          console.log('[DB] Usuario registrado en Supabase exitosamente');
+          console.log('[DB] ✅ Usuario registrado en Supabase exitosamente:', nuevo.id);
+        } else {
+          console.error('[DB] ❌ Error al sincronizar usuario a Supabase:', result.error);
         }
       });
+    } else {
+      console.warn('[DB] ⚠️  SupabaseAPI no disponible, usuario solo en memoria');
     }
     
     // Inicializar progreso vacío
