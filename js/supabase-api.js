@@ -10,16 +10,19 @@ const SupabaseAPI = {
 
   /**
    * Inserta un usuario en la tabla usuarios
+   * Usa SOLO las columnas que existen en Supabase
    */
   async insertUsuario(usuario) {
     try {
-      // Intentar con solo los campos absolutamente necesarios
       const payload = {
         id: usuario.id,
         nombre: usuario.nombre,
-        username: usuario.username,
-        password: usuario.password,
-        rol: usuario.rol || 'invitado'
+        email: usuario.correo || usuario.username || usuario.documento,
+        contraseña: usuario.password,
+        rol: usuario.rol || 'invitado',
+        activo: usuario.activo !== undefined ? usuario.activo : true,
+        fecha_creacion: new Date().toISOString(),
+        fecha_actualizacion: new Date().toISOString()
       };
 
       const response = await fetch(`${this.BASE_URL}/usuarios`, {
@@ -34,14 +37,14 @@ const SupabaseAPI = {
 
       if (!response.ok) {
         const err = await response.json();
-        console.error('[SupabaseAPI] Response error:', err);
+        console.error('[SupabaseAPI] Error response:', err);
         throw new Error(err.message || `Error ${response.status}`);
       }
 
-      console.log('[SupabaseAPI] Usuario insertado exitosamente:', usuario.id);
+      console.log('[SupabaseAPI] ✅ Usuario insertado exitosamente:', usuario.id);
       return { ok: true };
     } catch (e) {
-      console.error('[SupabaseAPI] Error completo:', e);
+      console.error('[SupabaseAPI] ❌ Error insertUsuario:', e.message);
       return { ok: false, error: e.message };
     }
   },
