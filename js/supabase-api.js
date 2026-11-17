@@ -1,8 +1,16 @@
 /**
  * supabase-api.js
- * API REST directa a Supabase sin usar el SDK (para evitar problemas de serialización)
- * Permite insertar datos directamente en Supabase
+ * API REST directa a Supabase sin usar el SDK
  */
+
+// Función para generar UUIDs v4
+function generateUUID() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    var r = Math.random() * 16 | 0,
+        v = c == 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
 
 const SupabaseAPI = {
   BASE_URL: 'https://sduydfdorcmuhmloxksy.supabase.co/rest/v1',
@@ -14,10 +22,16 @@ const SupabaseAPI = {
    */
   async insertUsuario(usuario) {
     try {
+      // Generar UUID válido si el ID no es un UUID
+      let userId = usuario.id;
+      if (!userId || !usuario.id.includes('-')) {
+        userId = generateUUID();
+      }
+
       const payload = {
-        id: usuario.id,
+        id: userId,
         nombre: usuario.nombre,
-        email: usuario.correo || usuario.username || usuario.documento,
+        email: usuario.correo || usuario.email || usuario.username || 'user@hospital.com',
         contraseña: usuario.password,
         rol: usuario.rol || 'invitado',
         activo: usuario.activo !== undefined ? usuario.activo : true,
@@ -41,7 +55,7 @@ const SupabaseAPI = {
         throw new Error(err.message || `Error ${response.status}`);
       }
 
-      console.log('[SupabaseAPI] ✅ Usuario insertado exitosamente:', usuario.id);
+      console.log('[SupabaseAPI] ✅ Usuario insertado exitosamente:', userId);
       return { ok: true };
     } catch (e) {
       console.error('[SupabaseAPI] ❌ Error insertUsuario:', e.message);
