@@ -13,16 +13,11 @@ const SupabaseAPI = {
    */
   async insertUsuario(usuario) {
     try {
+      // Enviar SOLO los campos críticos que sabemos que existen
       const payload = {
         id: usuario.id,
         nombre: usuario.nombre,
         documento: usuario.documento,
-        cargo: usuario.cargo || '',
-        area: usuario.area || '',
-        vinculacion: usuario.vinculacion || '',
-        sede: usuario.sede || '',
-        correo: usuario.correo || '',
-        tipo_formacion: usuario.tipoFormacion || '',
         username: usuario.username,
         password: usuario.password,
         rol: usuario.rol || 'invitado',
