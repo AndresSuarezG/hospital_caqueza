@@ -15,8 +15,8 @@
  */
 
 const SUPABASE_CONFIG = {
-  url: 'https://tu-proyecto.supabase.co',      // ← Reemplaza con tu URL
-  anonKey: 'tu-anon-key-aqui'                   // ← Reemplaza con tu anon key
+  url: 'https://sduydfdorcmuhmloxksy.supabase.co',      // ← URL de Supabase (SIN /rest/v1/)
+  anonKey: 'sb_publishable_loxxnj3g9Cfl44EZjbwkg_EtoqQ'  // ← Tu Publishable key
 };
 
 let supabaseClient = null;
