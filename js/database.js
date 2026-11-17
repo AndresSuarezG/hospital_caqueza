@@ -140,7 +140,7 @@ const DB = {
         aprobado: modProg.aprobado,
         intentos: modProg.intentos,
         fecha_aprobacion: modProg.fechaAprobacion
-      }, { onConflict: 'user_id,modulo_id' });
+      });
     } catch (e) {
       console.error('[DB] Error sync progreso:', e);
     }
@@ -161,7 +161,7 @@ const DB = {
     if (this._useSupabase) {
       this._cache.usuarios = arr;
       try {
-        await this._supabase.from('usuarios').upsert(arr.map(u => this._mapUsuarioToDB(u)), { onConflict: 'id' });
+        await this._supabase.from('usuarios').upsert(arr.map(u => this._mapUsuarioToDB(u)));
       } catch (e) {
         console.error('[DB] Error sync usuarios:', e);
       }
@@ -356,7 +356,7 @@ const DB = {
     if (this._useSupabase) {
       this._cache.modulos = arr;
       try {
-        await this._supabase.from('modulos').upsert(arr.map(m => this._mapModuloToDB(m)), { onConflict: 'id' });
+        await this._supabase.from('modulos').upsert(arr.map(m => this._mapModuloToDB(m)));
       } catch (e) {
         console.error('[DB] Error sync modulos:', e);
       }
