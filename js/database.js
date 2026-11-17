@@ -146,16 +146,17 @@ const DB = {
   /** Sincroniza el progreso de un módulo específico a Supabase */
   async _syncProgresoSupabase(userId, moduloId, modProg) {
     if (!this._useSupabase) return;
-    try {
-      await this._supabase.from('progreso').upsert({
-        user_id: userId, modulo_id: moduloId,
-        pantallas_vistas: modProg.pantallasVistas,
-        aprobado: modProg.aprobado,
-        intentos: modProg.intentos,
-        fecha_aprobacion: modProg.fechaAprobacion
+    
+    // Usar API REST directo si está disponible
+    if (typeof SupabaseAPI !== 'undefined' && window.SupabaseAPI) {
+      await window.SupabaseAPI.upsertProgreso({
+        userId,
+        moduloId,
+        pantallasVistas: modProg.pantallasVistas || [],
+        aprobado: modProg.aprobado || false,
+        intentos: modProg.intentos || [],
+        fechaAprobacion: modProg.fechaAprobacion
       });
-    } catch (e) {
-      console.error('[DB] Error sync progreso:', e);
     }
   },
 
@@ -223,6 +224,16 @@ const DB = {
     };
     usuarios.push(nuevo);
     this.setUsuarios(usuarios);
+    
+    // Sincronizar directamente a Supabase si está disponible
+    if (typeof SupabaseAPI !== 'undefined' && window.SupabaseAPI) {
+      window.SupabaseAPI.insertUsuario(nuevo).then(result => {
+        if (result.ok) {
+          console.log('[DB] Usuario registrado en Supabase exitosamente');
+        }
+      });
+    }
+    
     // Inicializar progreso vacío
     this._initProgreso(nuevo.id);
     return { ok: true, usuario: nuevo };
