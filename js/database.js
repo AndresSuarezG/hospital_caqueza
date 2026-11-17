@@ -167,23 +167,21 @@ const DB = {
   /** Retorna todos los usuarios registrados */
   getUsuarios() {
     if (this._useSupabase) return this._cache.usuarios || [];
-    return JSON.parse(localStorage.getItem('sgsstdb_usuarios') || '[]');
+    // NO usar localStorage - solo Supabase
+    return [];
   },
 
   /** Guarda el array completo de usuarios */
   async setUsuarios(arr) {
-    // Siempre guardar en localStorage
-    localStorage.setItem('sgsstdb_usuarios', JSON.stringify(arr));
     this._cache.usuarios = arr;
     
-    // Sincronizar SOLO el último usuario nuevo a Supabase (evita problemas con arrays grandes)
+    // SIEMPRE sincronizar a Supabase, NO a localStorage
     if (this._useSupabase && arr.length > 0) {
       const ultimoUsuario = arr[arr.length - 1];
       try {
-        await this._supabase.from('usuarios').upsert(this._mapUsuarioToDB(ultimoUsuario));
-        console.log('[DB] Usuario sincronizado a Supabase:', ultimoUsuario.id);
+        await window.SupabaseAPI.insertUsuario(ultimoUsuario);
       } catch (e) {
-        console.warn('[DB] Error al sincronizar usuario a Supabase:', e.message);
+        console.warn('[DB] Error al sincronizar usuario:', e.message);
       }
     }
   },
@@ -274,10 +272,13 @@ const DB = {
         activo: true
       }
     ];
-    // Guardar solo en localStorage, sin intentar sincronizar a Supabase
-    localStorage.setItem('sgsstdb_usuarios', JSON.stringify(usuarios));
+    // Guardar en caché y Supabase (NO localStorage)
     this._cache.usuarios = usuarios;
-    console.log('[DB] Usuarios seed cargados en localStorage.');
+    if (typeof window.SupabaseAPI !== 'undefined' && this._useSupabase) {
+      usuarios.forEach(u => {
+        window.SupabaseAPI.insertUsuario(u).catch(e => console.warn('[DB] Error seed usuario:', e.message));
+      });
+    }
   },
 
   // ----------------------------------------------------------
@@ -379,25 +380,24 @@ const DB = {
   /** Retorna todos los módulos */
   getModulos() {
     if (this._useSupabase) return this._cache.modulos || [];
-    return JSON.parse(localStorage.getItem('sgsstdb_modulos') || '[]');
+    // NO usar localStorage - solo Supabase
+    return [];
   },
 
   /** Guarda el array de módulos */
   async setModulos(arr) {
-    // Siempre guardar en localStorage
-    localStorage.setItem('sgsstdb_modulos', JSON.stringify(arr));
     this._cache.modulos = arr;
     
-    // Sincronizar a Supabase SOLO si no es seed (si hay módulos editados)
-    // Para evitar problemas con arrays grandes, enviar módulos individuales
+    // SIEMPRE sincronizar a Supabase, NO a localStorage
     if (this._useSupabase && arr.length > 0) {
       try {
-        // Enviar solo el primer módulo como prueba
-        const primerModulo = arr[0];
-        await this._supabase.from('modulos').upsert(this._mapModuloToDB(primerModulo));
+        // Enviar todos los módulos individuales a Supabase
+        for (const modulo of arr) {
+          await window.SupabaseAPI.insertModulo(modulo);
+        }
         console.log('[DB] Módulos sincronizados a Supabase.');
       } catch (e) {
-        console.warn('[DB] Error al sincronizar módulos a Supabase:', e.message);
+        console.warn('[DB] Error al sincronizar módulos:', e.message);
       }
     }
   },
