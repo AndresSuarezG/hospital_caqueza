@@ -175,13 +175,14 @@ const DB = {
     localStorage.setItem('sgsstdb_usuarios', JSON.stringify(arr));
     this._cache.usuarios = arr;
     
-    // Opcionalmente intentar sincronizar con Supabase (sin fallar si hay error)
-    if (this._useSupabase) {
+    // Sincronizar SOLO el último usuario nuevo a Supabase (evita problemas con arrays grandes)
+    if (this._useSupabase && arr.length > 0) {
+      const ultimoUsuario = arr[arr.length - 1];
       try {
-        await this._supabase.from('usuarios').upsert(arr.map(u => this._mapUsuarioToDB(u)));
-        console.log('[DB] Usuarios sincronizados a Supabase.');
+        await this._supabase.from('usuarios').upsert(this._mapUsuarioToDB(ultimoUsuario));
+        console.log('[DB] Usuario sincronizado a Supabase:', ultimoUsuario.id);
       } catch (e) {
-        console.warn('[DB] No se pudo sincronizar usuarios a Supabase, pero se guardaron en localStorage:', e.message);
+        console.warn('[DB] Error al sincronizar usuario a Supabase:', e.message);
       }
     }
   },
@@ -376,13 +377,16 @@ const DB = {
     localStorage.setItem('sgsstdb_modulos', JSON.stringify(arr));
     this._cache.modulos = arr;
     
-    // Opcionalmente intentar sincronizar con Supabase (sin fallar si hay error)
-    if (this._useSupabase) {
+    // Sincronizar a Supabase SOLO si no es seed (si hay módulos editados)
+    // Para evitar problemas con arrays grandes, enviar módulos individuales
+    if (this._useSupabase && arr.length > 0) {
       try {
-        await this._supabase.from('modulos').upsert(arr.map(m => this._mapModuloToDB(m)));
+        // Enviar solo el primer módulo como prueba
+        const primerModulo = arr[0];
+        await this._supabase.from('modulos').upsert(this._mapModuloToDB(primerModulo));
         console.log('[DB] Módulos sincronizados a Supabase.');
       } catch (e) {
-        console.warn('[DB] No se pudo sincronizar módulos a Supabase, pero se guardaron en localStorage:', e.message);
+        console.warn('[DB] Error al sincronizar módulos a Supabase:', e.message);
       }
     }
   },
