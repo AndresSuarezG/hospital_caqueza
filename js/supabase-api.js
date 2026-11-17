@@ -15,6 +15,24 @@ const SupabaseAPI = {
    */
   async insertUsuario(usuario) {
     try {
+      // Enviar SOLO los campos que existen en la tabla
+      const payload = {
+        id: usuario.id,
+        nombre: usuario.nombre,
+        documento: usuario.documento,
+        cargo: usuario.cargo || '',
+        area: usuario.area || '',
+        vinculacion: usuario.vinculacion || '',
+        sede: usuario.sede || '',
+        correo: usuario.correo || '',
+        tipo_formacion: usuario.tipoFormacion || '',
+        username: usuario.username,
+        password: usuario.password,
+        rol: usuario.rol || 'invitado',
+        fecha_registro: usuario.fechaRegistro,
+        activo: usuario.activo !== undefined ? usuario.activo : true
+      };
+
       const response = await fetch(`${this.BASE_URL}/usuarios`, {
         method: 'POST',
         headers: {
@@ -22,23 +40,7 @@ const SupabaseAPI = {
           'apikey': this.ANON_KEY,
           'Authorization': `Bearer ${this.ANON_KEY}`
         },
-        body: JSON.stringify({
-          id: usuario.id,
-          nombre: usuario.nombre,
-          documento: usuario.documento,
-          cargo: usuario.cargo,
-          area: usuario.area,
-          vinculacion: usuario.vinculacion,
-          sede: usuario.sede,
-          correo: usuario.correo,
-          tipo_formacion: usuario.tipoFormacion,
-          acepta_privacidad: usuario.aceptaPrivacidad,
-          username: usuario.username,
-          password: usuario.password,
-          rol: usuario.rol,
-          fecha_registro: usuario.fechaRegistro,
-          activo: usuario.activo
-        })
+        body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
@@ -62,6 +64,15 @@ const SupabaseAPI = {
    */
   async upsertProgreso(progreso) {
     try {
+      const payload = {
+        user_id: progreso.userId,
+        modulo_id: progreso.moduloId,
+        pantallas_vistas: JSON.stringify(progreso.pantallasVistas || []),
+        aprobado: progreso.aprobado || false,
+        intentos: JSON.stringify(progreso.intentos || []),
+        fecha_aprobacion: progreso.fechaAprobacion || null
+      };
+
       const response = await fetch(`${this.BASE_URL}/progreso`, {
         method: 'POST',
         headers: {
@@ -70,19 +81,13 @@ const SupabaseAPI = {
           'Authorization': `Bearer ${this.ANON_KEY}`,
           'Prefer': 'resolution=merge-duplicates'
         },
-        body: JSON.stringify({
-          user_id: progreso.userId,
-          modulo_id: progreso.moduloId,
-          pantallas_vistas: JSON.stringify(progreso.pantallasVistas || []),
-          aprobado: progreso.aprobado,
-          intentos: JSON.stringify(progreso.intentos || []),
-          fecha_aprobacion: progreso.fechaAprobacion
-        })
+        body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
         const err = await response.json();
-        throw new Error(err.message || `Error ${response.status}`);
+        console.warn('[SupabaseAPI] Error:', err);
+        return { ok: false, error: err.message };
       }
 
       console.log('[SupabaseAPI] Progreso actualizado:', progreso.userId, progreso.moduloId);
