@@ -1378,7 +1378,7 @@ window.iconify = iconify;
 //    - Project URL  → ej: https://abcdxyz.supabase.co
 //    - anon / publishable key (la PÚBLICA, nunca la service_role)
 const SGSST_CFG = {
-  url: 'https://sduydfdorcmuhmloxksy.supabase.co/',
+  url: 'https://sduydfdorcmuhmloxksy.supabase.co',
   key: 'sb_publishable_1oxxnjq3g9Cfl44EZjbWkg_EtoqOTay'
 };
 
@@ -1605,6 +1605,7 @@ Object.assign(DB, {
       .catch(e => sgsstAviso('No se pudo guardar el módulo: ' + e.message));
     return true;
   }
+  });
   
 
 // ====================================================================
@@ -1653,5 +1654,3 @@ Object.assign(DB, {
     get: (t, k) => (k in t) ? t[k] : (k === 'then' ? undefined : async () => ({ ok: true }))
   });
 })();
-
-});
