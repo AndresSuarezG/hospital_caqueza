@@ -1365,3 +1365,244 @@ function iconify(html) {
 window.DB = DB;
 window.renderIcon = renderIcon;
 window.iconify = iconify;
+
+
+// ====================================================================
+// ====================================================================
+//  CAPA SUPABASE  ·  PEGAR AL FINAL DE js/database.js
+//  (reemplaza la conexión anterior; el resto del archivo no se toca)
+// ====================================================================
+// ====================================================================
+
+// ⚠️ 1) COMPLETA ESTOS DOS DATOS (Supabase > Project Settings > API):
+//    - Project URL  → ej: https://abcdxyz.supabase.co
+//    - anon / publishable key (la PÚBLICA, nunca la service_role)
+const SGSST_CFG = {
+  url: 'https://TU-PROYECTO.supabase.co',
+  key: 'TU_ANON_PUBLIC_KEY'
+};
+
+/** Cliente mínimo REST de Supabase (no necesita librerías externas) */
+const SB = {
+  async _fetch(path, opts = {}) {
+    const res = await fetch(SGSST_CFG.url + '/rest/v1/' + path, {
+      ...opts,
+      headers: { 'Content-Type': 'application/json', apikey: SGSST_CFG.key, ...(opts.headers || {}) }
+    });
+    const txt = await res.text();
+    let data = null;
+    try { data = txt ? JSON.parse(txt) : null; } catch (_) { data = txt; }
+    if (!res.ok) {
+      throw new Error((data && (data.message || data.hint || data.error)) || ('HTTP ' + res.status));
+    }
+    return data;
+  },
+  rpc(fn, args) { return this._fetch('rpc/' + fn, { method: 'POST', body: JSON.stringify(args || {}) }); },
+  get(path) { return this._fetch(path); }
+};
+window.SB = SB;
+
+/** Aviso visual cuando algo no se pudo guardar */
+function sgsstAviso(msg) {
+  console.error('[DB] ' + msg);
+  try {
+    let el = document.getElementById('sgsst-aviso');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'sgsst-aviso';
+      el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#c62828;color:#fff;padding:12px 18px;border-radius:8px;z-index:99999;font:14px sans-serif;max-width:90%;box-shadow:0 4px 12px rgba(0,0,0,.3)';
+      document.body.appendChild(el);
+    }
+    el.textContent = '⚠️ ' + msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.remove(), 7000);
+  } catch (_) {}
+}
+
+Object.assign(DB, {
+
+  _useSupabase: true,
+  _snapU: {},          // foto de cada usuario tal como está en la BD (para detectar cambios)
+  _snapM: {},          // ídem para módulos
+  _sembrando: false,
+
+  _token() { return sessionStorage.getItem('sgsstdb_token'); },
+
+  /** Inicializa: módulos (públicos) + datos de la sesión si ya hay login */
+  async init() {
+    this._useSupabase = true;
+    this._cache.usuarios = [];
+    this._cache.progreso = {};
+    try {
+      const mods = await SB.get('modulos?select=*&order=numero.asc');
+      this._cache.modulos = (mods || []).map(r => this._mapModuloFromDB(r));
+      this._snapM = {};
+      this._cache.modulos.forEach(m => { this._snapM[m.id] = JSON.stringify(m); });
+
+      // Base vacía: usar los 10 módulos del seed; el admin los subirá al iniciar sesión
+      if (this._cache.modulos.length === 0) {
+        this._sembrando = true;
+        try { this._seedModulos(); } finally { this._sembrando = false; }
+        if (!this._cache.modulos || this._cache.modulos.length === 0) {
+          this._cache.modulos = JSON.parse(localStorage.getItem('sgsstdb_modulos') || '[]');
+        }
+      }
+      await this.cargarDatosSesion();
+      console.log('[DB] Conectado a Supabase.');
+    } catch (e) {
+      sgsstAviso('No se pudo conectar con la base de datos: ' + e.message);
+    }
+  },
+
+  /** Carga usuarios y progreso según la sesión (admin = todos, invitado = solo lo suyo) */
+  async cargarDatosSesion() {
+    const t = this._token();
+    this._cache.usuarios = [];
+    this._cache.progreso = {};
+    this._cache.esAdmin = false;
+    if (!t) return false;
+
+    const d = await SB.rpc('sg_datos', { p_token: t });
+    if (!d || !d.ok) {                       // sesión vencida
+      sessionStorage.removeItem('sgsstdb_token');
+      sessionStorage.removeItem('sgsstdb_session');
+      return false;
+    }
+    this._cache.esAdmin = !!d.es_admin;
+    this._cache.usuarios = (d.usuarios || []).map(r => this._mapUsuarioFromDB(r));
+    this._snapU = {};
+    this._cache.usuarios.forEach(u => { this._snapU[u.id] = JSON.stringify(u); });
+
+    (d.progreso || []).forEach(p => {
+      if (!this._cache.progreso[p.user_id]) this._cache.progreso[p.user_id] = { userId: p.user_id, modulos: {} };
+      this._cache.progreso[p.user_id].modulos[p.modulo_id] = {
+        pantallasVistas: p.pantallas_vistas || [],
+        aprobado: !!p.aprobado,
+        intentos: p.intentos || [],
+        fechaAprobacion: p.fecha_aprobacion
+      };
+    });
+
+    // Si es admin, sube a la BD los módulos que aún no estén guardados
+    if (this._cache.esAdmin) await this.setModulos(this._cache.modulos);
+    return true;
+  },
+
+  // ---------------- USUARIOS ----------------
+
+  /** Registro de invitado → ASÍNCRONO: usar  await DB.registrarUsuario(datos) */
+  async registrarUsuario(datos) {
+    const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'usr_' + Date.now();
+    const doc = String(datos.documento || '').trim();
+    try {
+      const r = await SB.rpc('sg_registrar', {
+        p_datos: {
+          id, nombre: datos.nombre, documento: doc, cargo: datos.cargo, area: datos.area,
+          vinculacion: datos.vinculacion, sede: datos.sede, correo: datos.correo,
+          tipo_formacion: datos.tipoFormacion, acepta_privacidad: !!datos.aceptaPrivacidad
+        }
+      });
+      if (!r || !r.ok) return { ok: false, msg: (r && r.msg) || 'No se pudo registrar.' };
+      return {
+        ok: true,
+        usuario: { id, ...datos, documento: doc, username: doc, password: doc, rol: 'invitado', activo: true }
+      };
+    } catch (e) {
+      return { ok: false, msg: 'No se pudo guardar el registro: ' + e.message };
+    }
+  },
+
+  /** Admin: guarda los cambios hechos a usuarios (activar/desactivar, editar datos) */
+  async setUsuarios(arr) {
+    this._cache.usuarios = arr;
+    const t = this._token();
+    if (!t || !this._cache.esAdmin) return;
+    for (const u of arr) {
+      const snap = JSON.stringify(u);
+      if (this._snapU[u.id] === undefined || this._snapU[u.id] === snap) continue;
+      try {
+        const r = await SB.rpc('sg_actualizar_usuario', {
+          p_token: t,
+          p_usuario: {
+            id: u.id, nombre: u.nombre, cargo: u.cargo, area: u.area, vinculacion: u.vinculacion,
+            sede: u.sede, correo: u.correo, tipo_formacion: u.tipoFormacion, activo: u.activo
+          }
+        });
+        if (!r.ok) throw new Error(r.msg);
+        this._snapU[u.id] = snap;
+      } catch (e) { sgsstAviso('No se pudo actualizar el usuario: ' + e.message); }
+    }
+  },
+
+  /** Admin: elimina un usuario y su progreso */
+  eliminarUsuario(id) {
+    this._cache.usuarios = (this._cache.usuarios || []).filter(u => u.id !== id);
+    delete this._cache.progreso[id];
+    delete this._snapU[id];
+    const t = this._token();
+    if (!t) return Promise.resolve();
+    return SB.rpc('sg_eliminar_usuario', { p_token: t, p_id: id })
+      .then(r => { if (!r.ok) sgsstAviso(r.msg || 'No se pudo eliminar el usuario.'); })
+      .catch(e => sgsstAviso('No se pudo eliminar el usuario: ' + e.message));
+  },
+
+  // ---------------- PROGRESO ----------------
+
+  _syncProgresoSupabase(userId, moduloId, mp) {
+    const t = this._token();
+    if (!t) return Promise.resolve();
+    return SB.rpc('sg_guardar_progreso', {
+      p_token: t,
+      p_modulo_id: moduloId,
+      p_pantallas: mp.pantallasVistas || [],
+      p_aprobado: !!mp.aprobado,
+      p_intentos: mp.intentos || [],
+      p_fecha_aprobacion: mp.fechaAprobacion || null
+    }).then(r => {
+      if (!r.ok) {
+        sgsstAviso(r.msg || 'No se pudo guardar el progreso.');
+        if (/expirada/i.test(r.msg || '')) setTimeout(() => Auth.logout(), 2500);
+      }
+    }).catch(e => sgsstAviso('No se pudo guardar el progreso: ' + e.message));
+  },
+
+  // ---------------- MÓDULOS ----------------
+
+  async _pushModulo(m) {
+    const t = this._token();
+    if (!t || !this._cache.esAdmin) return;
+    const r = await SB.rpc('sg_guardar_modulo', {
+      p_token: t,
+      p_modulo: {
+        id: m.id, numero: m.numero, titulo: m.titulo, descripcion: m.descripcion,
+        icono: m.icono, color: m.color, pantallas: m.pantallas || [], preguntas: m.preguntas || []
+      }
+    });
+    if (!r.ok) throw new Error(r.msg);
+    this._snapM[m.id] = JSON.stringify(m);
+  },
+
+  /** Guarda en memoria y (si es admin) sube a Supabase solo los módulos que cambiaron */
+  async setModulos(arr) {
+    this._cache.modulos = arr;
+    if (this._sembrando) return;
+    if (!this._token() || !this._cache.esAdmin) return;
+    for (const m of arr) {
+      if (this._snapM[m.id] === JSON.stringify(m)) continue;
+      try { await this._pushModulo(m); }
+      catch (e) { sgsstAviso('No se pudo guardar el módulo "' + (m.titulo || m.id) + '": ' + e.message); }
+    }
+  },
+
+  /** Admin: edita un módulo (contenido de pantallas, preguntas, título...) */
+  actualizarModulo(id, campos) {
+    const modulos = this.getModulos();
+    const idx = modulos.findIndex(m => m.id === id);
+    if (idx === -1) return false;
+    modulos[idx] = { ...modulos[idx], ...campos };
+    this._cache.modulos = modulos;
+    this._pushModulo(modulos[idx])
+      .catch(e => sgsstAviso('No se pudo guardar el módulo: ' + e.message));
+    return true;
+  }
+});
