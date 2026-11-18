@@ -400,36 +400,65 @@
        DESCARGA PDF — captura html2canvas → jsPDF
        Garantiza que el PDF sea IDÉNTICO a la vista previa en pantalla
        ============================================================ */
+    /* ============================================================
+       DESCARGA PDF — captura del certificado tal como se ve en pantalla
+       - Siempre con el mismo ancho (1000 px), sin importar el celular/PC
+       - Espera a que carguen las imágenes y las fuentes
+       - Página A4 con la orientación correcta (horizontal o vertical)
+       ============================================================ */
     async function descargarPDF() {
       const btn = document.getElementById('btn-descargar');
       if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando PDF...'; }
 
       try {
-        const el = document.getElementById('certificado-visual');
+        // 1) Esperar fuentes e imágenes del certificado
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        await Promise.all(
+          Array.from(document.querySelectorAll('#certificado-visual img')).map(img =>
+            img.complete ? null : new Promise(r => { img.onload = img.onerror = r; }))
+        );
 
-        // html2canvas captura el DOM exactamente como se ve
+        // 2) Capturar el certificado con ancho fijo
+        const el = document.getElementById('certificado-visual');
         const canvas = await html2canvas(el, {
-          scale: 2,              // doble resolución = mejor calidad
-          useCORS: true,         // permite cargar imágenes cross-origin
+          scale: 2,
+          useCORS: true,
           backgroundColor: '#FFFFFF',
           logging: false,
-          imageTimeout: 5000
+          imageTimeout: 8000,
+          windowWidth: 1200,                       // evita el diseño "móvil"
+          onclone: (doc) => {
+            const c = doc.getElementById('certificado-visual');
+            c.style.width = '1000px';
+            c.style.maxWidth = 'none';
+            c.style.margin = '0';
+            c.style.boxShadow = 'none';
+          }
         });
 
+        // 3) Armar el PDF en A4, orientación según la forma del certificado
         const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [canvas.width/2, canvas.height/2] });
-        const imgData = canvas.toDataURL('image/jpeg', 0.95);
-        pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width/2, canvas.height/2);
-        const nombre = (usuarioCompleto?.nombre || usuario.nombre).replace(/\s+/g,'_');
+        const orient = canvas.width >= canvas.height ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation: orient, unit: 'mm', format: 'a4' });
+        const pw = pdf.internal.pageSize.getWidth();
+        const ph = pdf.internal.pageSize.getHeight();
+        const margen = 6;
+        const k = Math.min((pw - 2 * margen) / canvas.width, (ph - 2 * margen) / canvas.height);
+        const iw = canvas.width * k;
+        const ih = canvas.height * k;
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', (pw - iw) / 2, (ph - ih) / 2, iw, ih);
+
+        const nombre = (usuarioCompleto?.nombre || usuario.nombre).replace(/\s+/g, '_');
         pdf.save(`Certificado_SG-SST_${nombre}.pdf`);
 
       } catch (err) {
         console.error('Error generando PDF:', err);
-        alert('No se pudo generar el PDF automáticamente. Usa el boton Imprimir y elige "Guardar como PDF".');
+        alert('No se pudo generar el PDF automáticamente. Usa el botón Imprimir y elige "Guardar como PDF".');
       } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-arrow-down"></i> Descargar PDF'; }
       }
     }
+
 
     // Auto-descargar al ingresar a la pagina del certificado
     setTimeout(() => descargarPDF(), 1200);
