@@ -2,21 +2,33 @@
  * auth.js
  * Gestión de sesión y autenticación para la plataforma SG-SST
  * ESE Hospital San Rafael de Cáqueza
+ *
+ * La validación de usuario/contraseña se hace en Supabase (función sg_login).
+ * La contraseña nunca se descarga al navegador.
+ * IMPORTANTE: login() ahora es ASÍNCRONO → usar:  const r = await Auth.login(u, p);
  */
 
 const Auth = {
 
-  /** Clave de sesión en sessionStorage */
+  /** Claves de sesión en sessionStorage */
   SESSION_KEY: 'sgsstdb_session',
+  TOKEN_KEY: 'sgsstdb_token',
 
-  /** Inicia sesión de un usuario */
-  login(username, password) {
-    const usuario = DB.findUsuarioByUsername(username);
-    if (!usuario) return { ok: false, msg: 'Usuario no encontrado.' };
-    if (usuario.password !== password) return { ok: false, msg: 'Contraseña incorrecta.' };
-    if (!usuario.activo) return { ok: false, msg: 'Usuario inactivo. Contacte al administrador.' };
+  /** Inicia sesión de un usuario (valida contra Supabase) */
+  async login(username, password) {
+    let r;
+    try {
+      r = await SB.rpc('sg_login', {
+        p_username: String(username || '').trim(),
+        p_password: String(password || '')
+      });
+    } catch (e) {
+      return { ok: false, msg: 'No se pudo conectar con la base de datos: ' + e.message };
+    }
+    if (!r || !r.ok) return { ok: false, msg: (r && r.msg) || 'No fue posible iniciar sesión.' };
 
-    // Guardar sesión
+    const usuario = r.usuario;
+    sessionStorage.setItem(this.TOKEN_KEY, r.token);
     sessionStorage.setItem(this.SESSION_KEY, JSON.stringify({
       id: usuario.id,
       username: usuario.username,
@@ -24,12 +36,19 @@ const Auth = {
       rol: usuario.rol,
       sede: usuario.sede
     }));
+
+    // Cargar en memoria los datos de esta sesión (progreso, y todos los usuarios si es admin)
+    try { await DB.cargarDatosSesion(); } catch (e) { console.error('[Auth] cargarDatosSesion:', e); }
+
     return { ok: true, usuario };
   },
 
   /** Cierra la sesión actual */
   logout() {
+    const token = sessionStorage.getItem(this.TOKEN_KEY);
+    if (token) { SB.rpc('sg_cerrar_sesion', { p_token: token }).catch(() => {}); }
     sessionStorage.removeItem(this.SESSION_KEY);
+    sessionStorage.removeItem(this.TOKEN_KEY);
     // Detectar si estamos en /pages/ o en la raíz para apuntar al login correctamente
     const enSubcarpeta = window.location.pathname.includes('/pages/');
     window.location.href = enSubcarpeta ? '../index.html' : 'index.html';
@@ -43,13 +62,13 @@ const Auth = {
 
   /** Verifica si hay una sesión activa */
   estaAutenticado() {
-    return this.getUsuarioActual() !== null;
+    return this.getUsuarioActual() !== null && !!sessionStorage.getItem(this.TOKEN_KEY);
   },
 
   /** Verifica si el usuario actual es admin */
   esAdmin() {
     const u = this.getUsuarioActual();
-    return u && u.rol === 'admin';
+    return !!(u && u.rol === 'admin');
   },
 
   /** Redirige al login si no está autenticado */
