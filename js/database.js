@@ -1605,4 +1605,53 @@ Object.assign(DB, {
       .catch(e => sgsstAviso('No se pudo guardar el módulo: ' + e.message));
     return true;
   }
+  
+
+// ====================================================================
+//  BLOQUE 2 · PEGAR AL FINAL DE js/database.js, DEBAJO del bloque anterior
+//  - El certificado (textos, firma, vigencia...) se guarda en Supabase
+//  - Hace compatibles las llamadas viejas de admin.html (SupabaseAPI)
+// ====================================================================
+(function () {
+
+  // 1) Al iniciar, traer la configuración del certificado desde Supabase.
+  //    Se deja en localStorage para que admin.html y certificado.html la lean igual que antes.
+  const initAnterior = DB.init;
+  DB.init = async function () {
+    await initAnterior.call(this);
+    try {
+      const rows = await SB.get('cert_config?select=config&id=eq.1');
+      if (rows && rows.length && rows[0].config && Object.keys(rows[0].config).length) {
+        localStorage.setItem('sgsstdb_cert_config', JSON.stringify(rows[0].config));
+      }
+    } catch (e) {
+      console.warn('[DB] No se pudo leer la configuración del certificado:', e.message);
+    }
+  };
+
+  // 2) Reemplaza las funciones viejas de SupabaseAPI (apuntaban a tablas que ya no existen)
+  const compat = {
+    async updateModulo(m) {
+      try {
+        if (DB._snapM[m.id] !== JSON.stringify(m)) await DB._pushModulo(m);
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+    async deleteUsuario() { return { ok: true }; },      // DB.eliminarUsuario ya lo hace
+    async saveCertConfig(cfg) {
+      try {
+        const r = await SB.rpc('sg_guardar_cert_config', { p_token: DB._token(), p_config: cfg });
+        if (!r.ok) throw new Error(r.msg);
+        return { ok: true };
+      } catch (e) {
+        sgsstAviso('No se pudo guardar el certificado: ' + e.message);
+        return { ok: false, error: e.message };
+      }
+    }
+  };
+  window.SupabaseAPI = new Proxy(compat, {
+    get: (t, k) => (k in t) ? t[k] : (k === 'then' ? undefined : async () => ({ ok: true }))
+  });
+})();
+
 });
