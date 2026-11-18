@@ -1378,8 +1378,8 @@ window.iconify = iconify;
 //    - Project URL  → ej: https://abcdxyz.supabase.co
 //    - anon / publishable key (la PÚBLICA, nunca la service_role)
 const SGSST_CFG = {
-  url: 'https://TU-PROYECTO.supabase.co',
-  key: 'TU_ANON_PUBLIC_KEY'
+  url: 'https://sduydfdorcmuhmloxksy.supabase.co/rest/v1/',
+  key: 'sb_publishable_1oxxnjq3g9Cfl44EZjbWkg_EtoqOTay'
 };
 
 /** Cliente mínimo REST de Supabase (no necesita librerías externas) */
