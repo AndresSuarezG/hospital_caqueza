@@ -259,7 +259,7 @@
     }
 
     /** Realiza el login */
-    function doLogin() {
+    async function doLogin() {
       const user = document.getElementById('login-user').value.trim();
       const pass = document.getElementById('login-pass').value;
       const alert = document.getElementById('login-alert');
@@ -269,7 +269,7 @@
         return;
       }
 
-      const result = Auth.login(user, pass);
+      const result = await Auth.login(user, pass);
       if (!result.ok) {
         showAlert(alert, '<i class="fas fa-circle-xmark"></i> ' + result.msg);
         return;
@@ -283,7 +283,7 @@
     }
 
     /** Registra un nuevo usuario */
-    function doRegister() {
+    async function doRegister() {
       const alertEl = document.getElementById('register-alert');
       const successEl = document.getElementById('register-success');
       alertEl.style.display = 'none';
@@ -312,7 +312,7 @@
         return;
       }
 
-      const result = DB.registrarUsuario(datos);
+      const result = await DB.registrarUsuario(datos);
       if (!result.ok) {
         showAlert(alertEl, '<i class="fas fa-circle-xmark"></i> ' + result.msg);
         return;
