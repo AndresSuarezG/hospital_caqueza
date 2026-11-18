@@ -11,8 +11,8 @@
 const Auth = {
 
   /** Claves de sesión en sessionStorage */
-  SESSION_KEY: 'sgsstdb_session',
-  TOKEN_KEY: 'sgsstdb_token',
+  SESSION_KEY: 'https://sduydfdorcmuhmloxksy.supabase.co',
+  TOKEN_KEY: 'sb_publishable_1oxxnjq3g9Cfl44EZjbWkg_EtoqOTay',
 
   /** Inicia sesión de un usuario (valida contra Supabase) */
   async login(username, password) {
