@@ -171,7 +171,17 @@
 
     // ── PANTALLA DE CONTENIDO ────────────────────────────────────
     function renderPantalla() {
+      // Validar que pantallaActual esté inicializado
+      if (pantallaActual === undefined || pantallaActual === null) {
+        pantallaActual = 0;
+      }
+      
       const pantalla  = modulo.pantallas[pantallaActual];
+      if (!pantalla) {
+        console.error('[Modulo] Pantalla no encontrada:', pantallaActual);
+        return;
+      }
+      
       const pantVistas = DB.getProgreso(usuario.id).modulos[moduloId]?.pantallasVistas || [];
       const yaVista   = pantVistas.includes(pantallaActual);
       const esUltima  = pantallaActual === modulo.pantallas.length - 1;
@@ -427,20 +437,34 @@
      */
     async function cargarArchivosPantalla(pantIdx) {
       try {
+        // Validar entrada
+        if (pantIdx === undefined || pantIdx === null) {
+          console.warn('[Archivos] pantIdx es undefined');
+          return;
+        }
+
         const container = document.getElementById(`archivos-pantalla-${pantIdx}`);
-        if (!container) return;
+        if (!container) {
+          console.warn(`[Archivos] Container no encontrado: archivos-pantalla-${pantIdx}`);
+          return;
+        }
 
         // Obtener archivos de esta pantalla desde BD
         const archivos = await (async () => {
-          if (typeof window.SupabaseAPI !== 'undefined') {
-            // Intentar desde Supabase
-            const res = await window.SupabaseAPI.fetchArchivos(moduloId, pantIdx);
-            return res.ok ? res.archivos : [];
+          if (typeof window.SupabaseAPI !== 'undefined' && moduloId) {
+            try {
+              // Intentar desde Supabase
+              const res = await window.SupabaseAPI.fetchArchivos(moduloId, pantIdx);
+              return res.ok ? res.archivos : [];
+            } catch (err) {
+              console.warn('[Archivos] Error fetchArchivos:', err);
+              return [];
+            }
           }
           return [];
         })();
 
-        if (archivos.length === 0) {
+        if (!archivos || archivos.length === 0) {
           container.innerHTML = '';
           return;
         }
@@ -462,7 +486,17 @@
               </div>
               <a href="${arch.url_publica}" target="_blank" class="btn btn-sm btn-outline" style="font-size:0.8rem">
                 <i class="fas fa-download"></i> Descargar
-              </a>
+              </a>`;
+          
+          html += `</div>`;
+        });
+
+        html += `</div></div>`;
+        container.innerHTML = html;
+      } catch (err) {
+        console.error('[Archivos] Error en cargarArchivosPantalla:', err);
+      }
+    }
             </div>`;
         });
 
