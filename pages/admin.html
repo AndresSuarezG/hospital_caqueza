@@ -333,6 +333,7 @@
           </button>
           <button type="button" class="btn btn-secondary" onclick="insertarTextoFormato('bold')" style="padding:0.5rem 0.75rem" title="Negrita"><strong>B</strong></button>
           <button type="button" class="btn btn-secondary" onclick="insertarTextoFormato('italic')" style="padding:0.5rem 0.75rem" title="Cursiva"><em>I</em></button>
+          <button type="button" class="btn btn-secondary" onclick="pruebaEventoPaste()" style="padding:0.5rem 0.75rem; background:#ff9800; border-color:#ff9800;" title="Prueba paste">🧪 Prueba paste</button>
           <small class="text-muted" style="flex-basis:100%">Pega (Ctrl+V) o usa los botones. Escribe directamente en el cuadro gris abajo.</small>
         </div>
         <div id="edit-pant-contenido" class="form-control" 
@@ -913,6 +914,27 @@
       closeModal('modal-editar-pantalla');
       renderModulosEdit();
       showToast('<i class="fas fa-circle-check"></i> Pantalla actualizada correctamente.');
+    }
+
+    /**
+     * Función de prueba para verificar el evento paste
+     */
+    function pruebaEventoPaste() {
+      const editor = document.getElementById('edit-pant-contenido');
+      console.log('[Test] Editor element:', editor);
+      console.log('[Test] Editor contenteditable:', editor.getAttribute('contenteditable'));
+      console.log('[Test] Listeners:', editor._listeners);
+      
+      // Simular un evento paste manualmente
+      const pasteEvent = new ClipboardEvent('paste', {
+        clipboardData: new DataTransfer(),
+        bubbles: true,
+        cancelable: true
+      });
+      
+      console.log('[Test] Disparando evento paste simulado...');
+      editor.dispatchEvent(pasteEvent);
+      console.log('[Test] Evento paste disparado');
     }
 
     /**
