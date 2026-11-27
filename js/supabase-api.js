@@ -276,6 +276,8 @@ const SupabaseAPI = {
         url += `&tipo=eq.${tipo}`;
       }
 
+      console.log('[SupabaseAPI] fetchArchivos URL:', url);
+
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -290,6 +292,7 @@ const SupabaseAPI = {
       }
 
       const data = await response.json();
+      console.log('[SupabaseAPI] fetchArchivos result:', data);
       return { ok: true, archivos: data };
     } catch (e) {
       console.error('[SupabaseAPI] Error fetchArchivos:', e.message);

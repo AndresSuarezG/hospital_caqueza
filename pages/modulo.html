@@ -454,7 +454,9 @@
           if (typeof window.SupabaseAPI !== 'undefined' && moduloId) {
             try {
               // Intentar desde Supabase
+              console.log(`[Archivos] Fetching para moduloId=${moduloId}, pantIdx=${pantIdx}`);
               const res = await window.SupabaseAPI.fetchArchivos(moduloId, pantIdx);
+              console.log(`[Archivos] Resultado:`, res);
               return res.ok ? res.archivos : [];
             } catch (err) {
               console.warn('[Archivos] Error fetchArchivos:', err);
