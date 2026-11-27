@@ -1025,7 +1025,7 @@
           {
             moduloId: modId,
             sesionNum: sesionNum ? parseInt(sesionNum) : null,
-            cargadoPor: usuarioActual()?.id || 'admin',
+            cargadoPor: Auth.getUsuarioActual()?.id || 'admin',
             descripcion: descripcion || null
           }
         );
@@ -1388,7 +1388,7 @@
           'firma',
           {
             moduloId: 'sistema',
-            cargadoPor: usuarioActual()?.id || 'admin',
+            cargadoPor: Auth.getUsuarioActual()?.id || 'admin',
             descripcion: 'Firma profesional SST para certificados'
           }
         );
