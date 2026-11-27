@@ -74,10 +74,28 @@
     if (!ta) return;
     const grupo = ta.closest('.form-group');
     grupo.innerHTML =
-      `<label class="form-label">${etiqueta}</label>
-       <div class="rte-toolbar">${botones(botonesLista)}</div>
-       <div id="${id}" class="rte-editor${simple ? ' rte-single' : ''}" contenteditable="true"></div>
-       <small class="text-muted">${ayuda}</small>`;
+    `
+    <label class="form-label">${etiqueta}</label>
+    
+    <div class="rte-toolbar">
+        ${botones(botonesLista)}
+    
+        ${id === 'edit-pant-contenido'
+          ? `<button
+                type="button"
+                class="rte-btn"
+                onclick="insertarImagenModulo()">
+                🖼 Imagen
+             </button>`
+          : ''}
+    </div>
+    
+    <div id="${id}"
+         class="rte-editor${simple ? ' rte-single' : ''}"
+         contenteditable="true"></div>
+    
+    <small class="text-muted">${ayuda}</small>
+    `;
   }
 
   function iniciarEditores() {
@@ -236,13 +254,17 @@ window.insertarImagenModulo = async function () {
                 return;
             }
 
-            const textarea =
-                document.getElementById('edit-pant-contenido');
+            const editor =
+            document.getElementById('edit-pant-contenido');
 
-            textarea.value +=
-                '\n\n[IMAGEN]' +
-                resultado.url +
-                '[/IMAGEN]\n\n';
+            editor.innerHTML += `
+            <p>
+                <img
+                    src="${resultado.url}"
+                    style="max-width:100%;border-radius:10px;margin:15px 0;"
+                >
+            </p>
+            `;
 
         } catch (error) {
 
