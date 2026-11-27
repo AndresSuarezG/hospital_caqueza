@@ -169,6 +169,8 @@ const FileUploadManager = {
         descripcion: metadatos.descripcion || null
       };
 
+      console.log('[FileUploadManager] Registrando archivo en BD:', registroArchivo);
+
       // Usar SupabaseAPI para registrar en BD
       if (typeof window.SupabaseAPI !== 'undefined') {
         const resultadoDB = await this._registrarEnBD(registroArchivo);
@@ -267,6 +269,8 @@ const FileUploadManager = {
    */
   async _registrarEnBD(registroArchivo) {
     try {
+      console.log('[FileUploadManager] POST a Supabase con:', registroArchivo);
+      
       const response = await fetch(
         'https://sduydfdorcmuhmloxksy.supabase.co/rest/v1/archivos',
         {
