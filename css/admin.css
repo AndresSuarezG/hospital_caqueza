@@ -276,33 +276,3 @@
 
 .cert-mini-codigo { font-size: 0.6rem; color: #CFD8DC; font-family: monospace; margin-top: 6px; }
 
-/* ============================================================
-   EDITOR CONTENTEDITABLE
-   ============================================================ */
-#edit-pant-contenido {
-  user-select: text !important;
-  -webkit-user-select: text !important;
-  -moz-user-select: text !important;
-  -ms-user-select: text !important;
-  pointer-events: auto !important;
-  cursor: text !important;
-  caret-color: var(--azul-primario) !important;
-}
-
-#edit-pant-contenido:focus {
-  outline: none;
-  border-color: var(--azul-primario) !important;
-  box-shadow: 0 0 0 3px rgba(21,101,192,0.12) !important;
-  background: #ffffff !important;
-}
-
-#edit-pant-contenido img {
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-}
-
-#edit-pant-contenido img:hover {
-  opacity: 0.9;
-}
