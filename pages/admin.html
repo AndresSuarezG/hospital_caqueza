@@ -324,18 +324,19 @@
       </div>
       <div class="form-group">
         <label class="form-label">Contenido (HTML permitido - Puedes pegar imágenes)</label>
-        <div style="display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap">
-          <button type="button" class="btn btn-sm btn-info" onclick="insertarImagenEditor()">
+        <div style="display:flex; gap:0.75rem; margin-bottom:0.75rem; flex-wrap:wrap; align-items:center">
+          <button type="button" class="btn btn-info" onclick="insertarImagenEditor()" style="padding:0.5rem 1rem">
             <i class="fas fa-image"></i> Insertar imagen
           </button>
-          <small class="text-muted" style="flex-basis:100%">También puedes pegar Ctrl+V directamente en el editor</small>
+          <button type="button" class="btn btn-secondary" onclick="insertarTextoFormato('bold')" style="padding:0.5rem 0.75rem" title="Negrita"><strong>B</strong></button>
+          <button type="button" class="btn btn-secondary" onclick="insertarTextoFormato('italic')" style="padding:0.5rem 0.75rem" title="Cursiva"><em>I</em></button>
+          <small class="text-muted" style="flex-basis:100%">Pega (Ctrl+V) o usa los botones. Escribe directamente en el cuadro gris abajo.</small>
         </div>
         <div id="edit-pant-contenido" class="form-control" 
-             style="font-family:monospace;font-size:0.9rem;min-height:200px;overflow-y:auto;padding:0.75rem;white-space:pre-wrap;word-wrap:break-word"
+             style="font-family:monospace;font-size:0.9rem;min-height:200px;overflow-y:auto;padding:0.75rem;white-space:pre-wrap;word-wrap:break-word;background:#f9f9f9;border:2px solid #ddd"
              contenteditable="true"
              onpaste="manejarPegadoEditor(event)"></div>
-        <input type="hidden" id="edit-pant-contenido-hidden" />
-        <small class="text-muted" style="display:block;margin-top:0.5rem">Puedes usar &lt;strong&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;br&gt;, &lt;img&gt;, etc.</small>
+        <small class="text-muted" style="display:block;margin-top:0.5rem">Permite HTML: &lt;strong&gt;, &lt;em&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;br&gt;, &lt;img&gt;, etc.</small>
       </div>
       <div class="form-group">
         <label class="form-label">Icono (emoji)</label>
@@ -486,11 +487,11 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/supabase-config.js?v=2024-11-27-fix2"></script>
-  <script src="../js/supabase-api.js?v=2024-11-27-fix2"></script>
-  <script src="../js/database.js?v=2024-11-27-fix2"></script>
-  <script src="../js/auth.js?v=2024-11-27-fix2"></script>
-  <script src="../js/file-upload.js?v=2024-11-27-upload-v2"></script>
+  <script src="../js/supabase-config.js?v=2024-11-27-editor1"></script>
+  <script src="../js/supabase-api.js?v=2024-11-27-editor1"></script>
+  <script src="../js/database.js?v=2024-11-27-editor1"></script>
+  <script src="../js/auth.js?v=2024-11-27-editor1"></script>
+  <script src="../js/file-upload.js?v=2024-11-27-editor1"></script>
   <script>
     /* VERSION: 2024-11-27-agregar-apartado-v2 */
     /* ============================================================
@@ -953,6 +954,14 @@
         }
       };
       input.click();
+    }
+
+    /**
+     * Inserta formato de texto
+     */
+    function insertarTextoFormato(comando) {
+      document.execCommand(comando, false, null);
+      document.getElementById('edit-pant-contenido').focus();
     }
 
     // ============================================================
