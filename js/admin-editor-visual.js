@@ -254,5 +254,4 @@ window.insertarImagenModulo = async function () {
 
     input.click();
 };
-}
 })();
