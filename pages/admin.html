@@ -464,11 +464,11 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/supabase-config.js?v=2024-11-27-fix1"></script>
-  <script src="../js/supabase-api.js?v=2024-11-27-fix1"></script>
-  <script src="../js/database.js?v=2024-11-27-fix1"></script>
-  <script src="../js/auth.js?v=2024-11-27-fix1"></script>
-  <script src="../js/file-upload.js?v=2024-11-27-upload"></script>
+  <script src="../js/supabase-config.js?v=2024-11-27-fix2"></script>
+  <script src="../js/supabase-api.js?v=2024-11-27-fix2"></script>
+  <script src="../js/database.js?v=2024-11-27-fix2"></script>
+  <script src="../js/auth.js?v=2024-11-27-fix2"></script>
+  <script src="../js/file-upload.js?v=2024-11-27-upload-v2"></script>
   <script>
     /* VERSION: 2024-11-27-agregar-apartado-v2 */
     /* ============================================================
@@ -781,7 +781,7 @@
           <div id="pant-${mod.id}" style="display:none; margin-top:1rem">
             <table class="admin-table">
               <thead>
-                <tr><th>#</th><th>Título</th><th>Icono</th><th>Acciones</th></tr>
+                <tr><th>#</th><th>Título</th><th>Icono</th><th>Acciones</th><th>Archivos</th></tr>
               </thead>
               <tbody>
                 ${mod.pantallas.map((p, i) => `
@@ -799,29 +799,18 @@
                         <i class="fas fa-trash-can"></i> Eliminar
                       </button>
                     </td>
+                    <td>
+                      <button class="btn btn-sm btn-info" onclick="abrirCargarArchivo('${mod.id}', ${i}, 'imagen')" title="Agregar imagen a esta sección">
+                        <i class="fas fa-image"></i>
+                      </button>
+                      <button class="btn btn-sm btn-info" onclick="abrirCargarArchivo('${mod.id}', ${i}, 'presentacion')" title="Agregar presentación a esta sección">
+                        <i class="fas fa-file-pdf"></i>
+                      </button>
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
             </table>
-            
-            <!-- SECCIÓN DE ARCHIVOS DEL MÓDULO -->
-            <div style="margin-top:2rem; padding-top:1.5rem; border-top:1px solid #ddd">
-              <h4 style="margin-bottom:1rem; color:#333"><i class="fas fa-file"></i> Archivos del módulo</h4>
-              
-              <div class="d-flex gap-2" style="margin-bottom:1rem; flex-wrap:wrap">
-                <button class="btn btn-sm btn-info" onclick="abrirCargarArchivo('${mod.id}', null, 'imagen')">
-                  <i class="fas fa-image"></i> Agregar imagen
-                </button>
-                <button class="btn btn-sm btn-info" onclick="abrirCargarArchivo('${mod.id}', null, 'presentacion')">
-                  <i class="fas fa-file-pdf"></i> Agregar presentación
-                </button>
-              </div>
-              
-              <!-- Lista de archivos cargados -->
-              <div id="lista-archivos-${mod.id}" class="lista-archivos" style="margin-top:1rem">
-                <small class="text-muted">Cargando archivos...</small>
-              </div>
-            </div>
           </div>
         `;
         container.appendChild(card);
