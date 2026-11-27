@@ -727,13 +727,11 @@
             <button class="btn btn-sm btn-outline" onclick="togglePantallas('pant-${mod.id}')">
               <i class="fas fa-pen"></i> Editar pantallas
             </button>
+            <button class="btn btn-sm btn-success" id="btn-agregar-${mod.id}" style="display:none; margin-left:0.5rem" onclick="abrirAgregarApartado('${mod.id}')">
+              <i class="fas fa-plus"></i> Agregar nuevo apartado
+            </button>
           </div>
           <div id="pant-${mod.id}" style="display:none; margin-top:1rem">
-            <div style="margin-bottom:1rem">
-              <button class="btn btn-success" onclick="abrirAgregarApartado('${mod.id}')">
-                <i class="fas fa-plus"></i> Agregar nuevo apartado
-              </button>
-            </div>
             <table class="admin-table">
               <thead>
                 <tr><th>#</th><th>Título</th><th>Icono</th><th>Acciones</th></tr>
@@ -766,7 +764,14 @@
 
     function togglePantallas(id) {
       const el = document.getElementById(id);
-      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+      const modId = id.replace('pant-', '');
+      const btnAgregar = document.getElementById('btn-agregar-' + modId);
+      
+      const isHidden = el.style.display === 'none';
+      el.style.display = isHidden ? 'block' : 'none';
+      if (btnAgregar) {
+        btnAgregar.style.display = isHidden ? 'inline-block' : 'none';
+      }
     }
 
     function abrirEditarPantalla(modId, pantIdx) {
