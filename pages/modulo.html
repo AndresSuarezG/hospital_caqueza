@@ -185,10 +185,17 @@
           </div>
           <h3 class="pantalla-titulo">${pantalla.titulo}</h3>
           <div class="pantalla-contenido">${iconify(pantalla.contenido)}</div>
+          
+          <!-- MATERIAL DE APOYO / ARCHIVOS -->
+          <div id="archivos-pantalla-${pantallaActual}" class="archivos-pantalla" style="margin-top:2rem"></div>
+          
           ${!yaVista
             ? `<button class="btn btn-success marcar-btn" onclick="marcarVista()"><i class="fas fa-check"></i> Marcar como revisado</button>`
             : `<div class="ya-revisado"><i class="fas fa-circle-check"></i> Esta pantalla ya fue revisada</div>`}
         </div>`;
+
+      // Cargar archivos de esta pantalla
+      cargarArchivosPantalla(pantallaActual);
 
       // Botón Anterior
       document.getElementById('btn-pant-prev').disabled = pantallaActual === 0;
@@ -413,6 +420,58 @@
     function irSiguienteModulo(id) {
       sessionStorage.setItem('modulo_actual', id);
       window.location.reload();
+    }
+
+    /**
+     * Carga y muestra archivos (imágenes, presentaciones) de una pantalla
+     */
+    async function cargarArchivosPantalla(pantIdx) {
+      try {
+        const container = document.getElementById(`archivos-pantalla-${pantIdx}`);
+        if (!container) return;
+
+        // Obtener archivos de esta pantalla desde BD
+        const archivos = await (async () => {
+          if (typeof window.SupabaseAPI !== 'undefined') {
+            // Intentar desde Supabase
+            const res = await window.SupabaseAPI.fetchArchivos(moduloId, pantIdx);
+            return res.ok ? res.archivos : [];
+          }
+          return [];
+        })();
+
+        if (archivos.length === 0) {
+          container.innerHTML = '';
+          return;
+        }
+
+        // Renderizar archivos
+        let html = `<div style="background:#f9f9f9; padding:1rem; border-radius:4px; margin-top:1rem">
+          <strong style="display:block; margin-bottom:0.75rem"><i class="fas fa-file"></i> Material de apoyo:</strong>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:0.75rem">`;
+
+        archivos.forEach(arch => {
+          const icon = arch.tipo === 'imagen' ? 'fa-image' : 'fa-file-pdf';
+          const nombre = arch.nombre_original.substring(0, 25) + (arch.nombre_original.length > 25 ? '...' : '');
+          
+          html += `
+            <div style="background:white; padding:0.75rem; border-radius:4px; border:1px solid #ddd">
+              <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem">
+                <i class="fas ${icon}" style="color:#1565C0; font-size:1.2rem"></i>
+                <span style="font-size:0.85rem; word-break:break-word">${nombre}</span>
+              </div>
+              <a href="${arch.url_publica}" target="_blank" class="btn btn-sm btn-outline" style="font-size:0.8rem">
+                <i class="fas fa-download"></i> Descargar
+              </a>
+            </div>`;
+        });
+
+        html += `</div></div>`;
+        container.innerHTML = html;
+
+      } catch (error) {
+        console.error('[modulo] Error cargando archivos:', error);
+      }
     }
 
     // ── INICIALIZAR (async) ──────────────────────────────────────

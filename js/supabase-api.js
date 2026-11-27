@@ -259,6 +259,42 @@ const SupabaseAPI = {
       console.error('[SupabaseAPI] ❌ Error saveCertConfig:', e.message);
       return { ok: false, error: e.message };
     }
+  },
+
+  /**
+   * Obtiene archivos de un módulo/sección
+   */
+  async fetchArchivos(moduloId, sesionNum = null, tipo = null) {
+    try {
+      let url = `${this.BASE_URL}/archivos?modulo_id=eq.${moduloId}&activo=eq.true`;
+      
+      if (sesionNum !== null && sesionNum !== undefined) {
+        url += `&sesion_num=eq.${sesionNum}`;
+      }
+      
+      if (tipo) {
+        url += `&tipo=eq.${tipo}`;
+      }
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': this.ANON_KEY,
+          'Authorization': `Bearer ${this.ANON_KEY}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      return { ok: true, archivos: data };
+    } catch (e) {
+      console.error('[SupabaseAPI] Error fetchArchivos:', e.message);
+      return { ok: false, error: e.message, archivos: [] };
+    }
   }
 };
 
