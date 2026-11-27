@@ -266,6 +266,19 @@
                    placeholder="ESE Hospital San Rafael de Cáqueza" />
           </div>
 
+          <div class="form-group">
+            <label class="form-label">Imagen de la firma</label>
+            <div style="display:flex; gap:0.75rem; align-items:flex-start; flex-wrap:wrap">
+              <input type="file" id="ce-firma-upload" class="form-control" accept="image/png,image/jpeg,image/jpg"
+                     style="flex:1; min-width:200px" />
+              <button class="btn btn-info" onclick="subirFirmaAdmin()" style="white-space:nowrap">
+                <i class="fas fa-upload"></i> Subir firma
+              </button>
+            </div>
+            <small class="text-muted">Acepta PNG, JPG (máx. 2 MB). La firma aparecerá en todos los certificados.</small>
+            <div id="ce-firma-preview" style="margin-top:0.75rem"></div>
+          </div>
+
           <hr style="margin:1rem 0; border-color:var(--gris-claro)">
 
           <div class="form-group">
@@ -1305,6 +1318,10 @@
       document.getElementById('ce-firma-cargo').value   = cfg.firmaCargo;
       document.getElementById('ce-firma-entidad').value = cfg.firmaEntidad;
       document.getElementById('ce-prefijo').value       = cfg.prefijoCodigo;
+      
+      // Cargar firma existente si existe
+      cargarFirmaExistenteEnAdmin();
+      
       renderCertPreview(cfg);
     }
 
@@ -1346,6 +1363,108 @@
       localStorage.removeItem(CERT_CONFIG_KEY);
       initCertConfig();
       showToast('<i class="fas fa-rotate-left"></i> Valores restaurados.');
+    }
+
+    async function subirFirmaAdmin() {
+      const inputArchivo = document.getElementById('ce-firma-upload');
+      const archivo = inputArchivo.files[0];
+
+      if (!archivo) {
+        alert('Por favor selecciona un archivo de firma');
+        return;
+      }
+
+      // Validar
+      const validacion = FileUploadManager.validarArchivo(archivo, 'firma');
+      if (!validacion.valido) {
+        alert(validacion.error);
+        return;
+      }
+
+      try {
+        // Cargar a Supabase/localStorage
+        const resultado = await FileUploadManager.cargarArchivo(
+          archivo,
+          'firma',
+          {
+            moduloId: 'sistema',
+            cargadoPor: Auth.usuarioActual()?.id || 'admin',
+            descripcion: 'Firma profesional SST para certificados'
+          }
+        );
+
+        if (resultado.ok) {
+          // Guardar URL de firma en config del certificado
+          const cfg = JSON.parse(localStorage.getItem(CERT_CONFIG_KEY) || '{}');
+          cfg.firmaImagenUrl = resultado.url;
+          localStorage.setItem(CERT_CONFIG_KEY, JSON.stringify(cfg));
+
+          // Sincronizar a Supabase
+          if (typeof window.SupabaseAPI !== 'undefined') {
+            window.SupabaseAPI.saveCertConfig(cfg).then(r => {
+              if (r.ok) console.log('[Admin] Firma sincronizada a Supabase');
+            });
+          }
+
+          // Preview de la firma subida
+          const previewDiv = document.getElementById('ce-firma-preview');
+          previewDiv.innerHTML = `
+            <div style="background:#f5f5f5; padding:1rem; border-radius:4px; text-align:center">
+              <img src="${resultado.url}" alt="Firma" style="max-width:150px; max-height:80px; object-fit:contain" />
+              <p style="margin-top:0.5rem; font-size:0.85rem; color:#666">Firma cargada: ${archivo.name}</p>
+              <button class="btn btn-sm btn-danger" onclick="eliminarFirmaAdmin()" style="margin-top:0.5rem">
+                <i class="fas fa-trash"></i> Eliminar
+              </button>
+            </div>`;
+
+          inputArchivo.value = '';
+          showToast(`<i class="fas fa-check"></i> Firma cargada correctamente`);
+        } else {
+          alert(`Error: ${resultado.error}`);
+        }
+      } catch (error) {
+        alert(`Error cargando firma: ${error.message}`);
+      }
+    }
+
+    async function eliminarFirmaAdmin() {
+      if (!confirm('¿Eliminar la firma del profesional SST?')) return;
+
+      try {
+        const cfg = JSON.parse(localStorage.getItem(CERT_CONFIG_KEY) || '{}');
+        if (cfg.firmaImagenUrl) {
+          // Aquí irían las llamadas para eliminar de Supabase si es necesario
+          delete cfg.firmaImagenUrl;
+          localStorage.setItem(CERT_CONFIG_KEY, JSON.stringify(cfg));
+
+          if (typeof window.SupabaseAPI !== 'undefined') {
+            window.SupabaseAPI.saveCertConfig(cfg).then(r => {
+              if (r.ok) console.log('[Admin] Firma eliminada de Supabase');
+            });
+          }
+        }
+
+        document.getElementById('ce-firma-preview').innerHTML = '';
+        document.getElementById('ce-firma-upload').value = '';
+        showToast('<i class="fas fa-check"></i> Firma eliminada');
+      } catch (error) {
+        alert(`Error: ${error.message}`);
+      }
+    }
+
+    function cargarFirmaExistenteEnAdmin() {
+      const cfg = JSON.parse(localStorage.getItem(CERT_CONFIG_KEY) || '{}');
+      if (cfg.firmaImagenUrl) {
+        const previewDiv = document.getElementById('ce-firma-preview');
+        previewDiv.innerHTML = `
+          <div style="background:#f5f5f5; padding:1rem; border-radius:4px; text-align:center">
+            <img src="${cfg.firmaImagenUrl}" alt="Firma" style="max-width:150px; max-height:80px; object-fit:contain" />
+            <p style="margin-top:0.5rem; font-size:0.85rem; color:#666">Firma en uso</p>
+            <button class="btn btn-sm btn-danger" onclick="eliminarFirmaAdmin()" style="margin-top:0.5rem">
+              <i class="fas fa-trash"></i> Eliminar
+            </button>
+          </div>`;
+      }
     }
 
     /** Mini preview del certificado en el panel admin */
