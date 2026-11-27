@@ -762,6 +762,30 @@ const DB = {
             ],
             correcta: 1,
             retroalimentacion: 'El profesional SST coordina la investigación del evento y propone acciones para evitar su recurrencia.'
+          },
+          {
+            id: 'p4_5',
+            texto: '¿Cuál es el primer paso que debe tomar la gerencia para garantizar el SG-SST?',
+            opciones: [
+              'Esperar a que surjan accidentes para actuar',
+              'Definir la política de SST y asignar los recursos necesarios',
+              'Delegar toda la responsabilidad únicamente al profesional SST',
+              'Solo realizar inspecciones cuando lo requiera la ARL'
+            ],
+            correcta: 1,
+            retroalimentacion: 'La gerencia debe definir la política de SST, asignar presupuesto y recursos como base fundamental del sistema.'
+          },
+          {
+            id: 'p4_6',
+            texto: '¿Qué debe reportar de inmediato un trabajador además de los accidentes?',
+            opciones: [
+              'Solo los eventos que causen más de 3 días de incapacidad',
+              'Únicamente los eventos que afecten directamente su área',
+              'Accidentes, incidentes y condiciones inseguras identificadas',
+              'Solo los eventos en los que él mismo haya cometido un error'
+            ],
+            correcta: 2,
+            retroalimentacion: 'El reporte de accidentes, incidentes y condiciones inseguras es responsabilidad de todos los trabajadores.'
           }
         ]
       },
