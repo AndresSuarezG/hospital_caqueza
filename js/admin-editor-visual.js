@@ -74,28 +74,10 @@
     if (!ta) return;
     const grupo = ta.closest('.form-group');
     grupo.innerHTML =
-    `
-    <label class="form-label">${etiqueta}</label>
-    
-    <div class="rte-toolbar">
-        ${botones(botonesLista)}
-    
-        ${id === 'edit-pant-contenido'
-          ? `<button
-                type="button"
-                class="rte-btn"
-                onclick="insertarImagenModulo()">
-                🖼 Imagen
-             </button>`
-          : ''}
-    </div>
-    
-    <div id="${id}"
-         class="rte-editor${simple ? ' rte-single' : ''}"
-         contenteditable="true"></div>
-    
-    <small class="text-muted">${ayuda}</small>
-    `;
+      `<label class="form-label">${etiqueta}</label>
+       <div class="rte-toolbar">${botones(botonesLista)}</div>
+       <div id="${id}" class="rte-editor${simple ? ' rte-single' : ''}" contenteditable="true"></div>
+       <small class="text-muted">${ayuda}</small>`;
   }
 
   function iniciarEditores() {
@@ -121,12 +103,14 @@
     document.querySelectorAll('.rte-editor').forEach(ed => {
       // Pegar siempre como texto simple (evita traer formatos raros de Word o páginas web)
       ed.addEventListener('paste', e => {
-      e.preventDefault();
-    
-      const t = (e.clipboardData || window.clipboardData)
-        .getData('text/plain');
-    
-      document.execCommand('insertText', false, t);
+        e.preventDefault();
+        const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+        document.execCommand('insertText', false, t);
+      });
+      // El texto del certificado es de un solo párrafo
+      if (ed.classList.contains('rte-single')) {
+        ed.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+      }
     });
   }
 
@@ -225,53 +209,5 @@
     al.style.display = 'flex';
     setTimeout(() => { al.style.display = 'none'; }, 4000);
   };
-window.insertarImagenModulo = async function () {
 
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-
-    input.onchange = async (e) => {
-
-        const file = e.target.files[0];
-
-        if (!file) return;
-
-        try {
-
-            const resultado = await FileUploadManager.cargarArchivo(
-                file,
-                'imagen',
-                {
-                    cargadoPor: 'admin'
-                }
-            );
-
-            if (!resultado.ok) {
-                alert('Error cargando imagen');
-                return;
-            }
-
-            const editor =
-            document.getElementById('edit-pant-contenido');
-
-            editor.innerHTML += `
-            <p>
-                <img
-                    src="${resultado.url}"
-                    style="max-width:100%;border-radius:10px;margin:15px 0;"
-                >
-            </p>
-            `;
-
-        } catch (error) {
-
-            console.error(error);
-            alert('Error cargando imagen');
-
-        }
-    };
-
-    input.click();
-};
 })();
