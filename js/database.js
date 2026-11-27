@@ -712,6 +712,16 @@ const DB = {
             titulo: 'Colaboradores y participación',
             contenido: 'Todos los colaboradores deben: <ul class="screen-list"><li>Cumplir las normas y procedimientos de seguridad</li><li>Usar correctamente los EPP asignados</li><li>Reportar accidentes, incidentes y condiciones inseguras</li><li>Participar en la identificación de peligros</li><li>Proponer mejoras para el SG-SST</li></ul>',
             icono: '👥'
+          },
+          {
+            titulo: 'Responsabilidades del Empleador',
+            contenido: 'El empleador debe: <ul class="screen-list"><li>Asignar recursos suficientes para el SG-SST</li><li>Garantizar un ambiente de trabajo seguro y saludable</li><li>Realizar investigaciones de accidentes e incidentes</li><li>Implementar programas de capacitación continua</li><li>Mantener registros actualizados del SG-SST</li></ul>',
+            icono: '🏢'
+          },
+          {
+            titulo: 'Derechos y Deberes del Trabajador',
+            contenido: 'El trabajador tiene derecho a: <ul class="screen-list"><li>Trabajar en condiciones seguras y saludables</li><li>Recibir capacitación en seguridad y salud</li><li>Reportar peligros sin represalias</li><li>Acceder a información sobre riesgos de su trabajo</li><li>Participar activamente en el SG-SST</li></ul>',
+            icono: '⚖️'
           }
         ],
         preguntas: [
@@ -762,30 +772,6 @@ const DB = {
             ],
             correcta: 1,
             retroalimentacion: 'El profesional SST coordina la investigación del evento y propone acciones para evitar su recurrencia.'
-          },
-          {
-            id: 'p4_5',
-            texto: '¿Cuál es el primer paso que debe tomar la gerencia para garantizar el SG-SST?',
-            opciones: [
-              'Esperar a que surjan accidentes para actuar',
-              'Definir la política de SST y asignar los recursos necesarios',
-              'Delegar toda la responsabilidad únicamente al profesional SST',
-              'Solo realizar inspecciones cuando lo requiera la ARL'
-            ],
-            correcta: 1,
-            retroalimentacion: 'La gerencia debe definir la política de SST, asignar presupuesto y recursos como base fundamental del sistema.'
-          },
-          {
-            id: 'p4_6',
-            texto: '¿Qué debe reportar de inmediato un trabajador además de los accidentes?',
-            opciones: [
-              'Solo los eventos que causen más de 3 días de incapacidad',
-              'Únicamente los eventos que afecten directamente su área',
-              'Accidentes, incidentes y condiciones inseguras identificadas',
-              'Solo los eventos en los que él mismo haya cometido un error'
-            ],
-            correcta: 2,
-            retroalimentacion: 'El reporte de accidentes, incidentes y condiciones inseguras es responsabilidad de todos los trabajadores.'
           }
         ]
       },
