@@ -863,9 +863,22 @@
       document.getElementById('edit-mod-id').value = modId;
       document.getElementById('edit-pant-idx').value = pantIdx;
       document.getElementById('edit-pant-titulo').value = pant.titulo;
-      document.getElementById('edit-pant-contenido').innerHTML = pant.contenido || '';
+      
+      // Restaurar contenido y asegurar que contenteditable esté activo
+      const editorDiv = document.getElementById('edit-pant-contenido');
+      editorDiv.innerHTML = pant.contenido || '';
+      editorDiv.setAttribute('contenteditable', 'true');
+      editorDiv.setAttribute('onpaste', 'manejarPegadoEditor(event)');
+      editorDiv.setAttribute('ondrop', 'manejarDropEditor(event)');
+      editorDiv.setAttribute('ondragover', 'event.preventDefault()');
+      
       document.getElementById('edit-pant-icono').value = pant.icono || '';
       document.getElementById('modal-editar-pantalla').classList.add('active');
+      
+      // Enfocar el editor después de que el modal esté visible
+      setTimeout(() => {
+        editorDiv.focus();
+      }, 100);
     }
 
     function guardarPantalla() {
@@ -920,17 +933,22 @@
      * Maneja el pegado de imágenes en el editor
      */
     function manejarPegadoEditor(event) {
+      console.log('[Editor] Paste event detected', event);
       event.preventDefault();
       event.stopPropagation();
       
       const items = event.clipboardData?.items || [];
+      console.log('[Editor] Clipboard items count:', items.length);
       let seInsertóAlgo = false;
       
       // Buscar imágenes en el pegado
       for (let item of items) {
+        console.log('[Editor] Item type:', item.type);
         if (item.type.startsWith('image/')) {
           const file = item.getAsFile();
+          console.log('[Editor] Image found:', file.name);
           convertirImagenABase64(file, (base64) => {
+            console.log('[Editor] Inserting image from paste');
             insertarImagenEnEditor(base64, file.name);
           });
           seInsertóAlgo = true;
@@ -941,6 +959,7 @@
       // Si no hay imagen, pegar texto normal
       if (!seInsertóAlgo) {
         const text = event.clipboardData?.getData('text/plain') || '';
+        console.log('[Editor] Pasting text:', text.substring(0, 50));
         if (text) {
           // Insertar el texto de forma segura
           const selection = window.getSelection();
