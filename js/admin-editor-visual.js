@@ -120,64 +120,14 @@
 
     document.querySelectorAll('.rte-editor').forEach(ed => {
       // Pegar siempre como texto simple (evita traer formatos raros de Word o páginas web)
-      ed.addEventListener('paste', async (e) => {
-      
-          const items = e.clipboardData?.items;
-      
-          if (!items) return;
-      
-          for (const item of items) {
-      
-              if (item.type.startsWith('image/')) {
-      
-                  e.preventDefault();
-      
-                  const file = item.getAsFile();
-      
-                  try {
-      
-                      const resultado =
-                          await FileUploadManager.cargarArchivo(
-                              file,
-                              'imagen',
-                              { cargadoPor: 'admin' }
-                          );
-      
-                      if (!resultado.ok) {
-                          alert('Error cargando imagen');
-                          return;
-                      }
-      
-                      document.execCommand(
-                          'insertHTML',
-                          false,
-                          `<p><img src="${resultado.url}"
-                           style="max-width:100%;border-radius:8px"></p>`
-                      );
-      
-                  } catch (err) {
-      
-                      console.error(err);
-                      alert('Error cargando imagen');
-      
-                  }
-      
-                  return;
-              }
-          }
-      
-          e.preventDefault();
-      
-          const texto =
-              e.clipboardData.getData('text/plain');
-      
-          document.execCommand(
-              'insertText',
-              false,
-              texto
-          );
-      
-      });
+      ed.addEventListener('paste', e => {
+      e.preventDefault();
+    
+      const t = (e.clipboardData || window.clipboardData)
+        .getData('text/plain');
+    
+      document.execCommand('insertText', false, t);
+    });
   }
 
   iniciarEditores();
