@@ -1,0 +1,244 @@
+════════════════════════════════════════════════════════════════════════════════
+  DIAGRAMA: FLUJO DE AGREGAR APARTADO
+════════════════════════════════════════════════════════════════════════════════
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  FLUJO: AGREGAR NUEVO APARTADO                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    Admin                   pages/admin.html              Modelos de Datos
+      │                          │                             │
+      │  Click "Editar           │                             │
+      │  pantallas"              │                             │
+      ├─────────────────────────>│                             │
+      │                          │                             │
+      │                          │  renderModulosEdit()        │
+      │                          │  Renderiza tabla de         │
+      │                          │  apartados                  │
+      │                          │                             │
+      │                          │                             │
+      │  Click "✚ Agregar"       │                             │
+      ├─────────────────────────>│                             │
+      │                          │  abrirAgregarApartado()     │
+      │                          │  - Abre modal               │
+      │                          │  - Limpia formulario        │
+      │                          │  - Focus en título          │
+      │                          │                             │
+      │                 ┌────────────────┐                    │
+      │                 │  MODAL FORM    │                    │
+      │  Completa       │  ┌──────────┐  │                    │
+      │  Formulario     │  │ Título   │  │                    │
+      │  - Título       │  │ (req)    │  │                    │
+      │  - Contenido    │  │          │  │                    │
+      │  - Icono        │  │ Contenido│  │                    │
+      │                 │  │ (req)    │  │                    │
+      │                 │  │          │  │                    │
+      │                 │  │ Icono    │  │                    │
+      │                 │  │ (opt)    │  │                    │
+      │                 │  └──────────┘  │                    │
+      │                 └────────────────┘                    │
+      │                          │                             │
+      │  Click "Agregar          │                             │
+      │  apartado"               │                             │
+      ├─────────────────────────>│                             │
+      │                          │  guardarNuevoApartado()     │
+      │                          │                             │
+      │                          │  Validación:                │
+      │                          │  ✓ ¿Título?                │
+      │                          │  ✓ ¿Contenido?             │
+      │                          │                             │
+      │                          │  if !titulo or !contenido   │
+      │                          │    → alert() ❌             │
+      │                          │                             │
+      │                          │  if OK:                     │
+      │                          │                             │
+      │                          │  Crear objeto:             │
+      │                          │  {                          │
+      │                          │    titulo: "",              │
+      │                          │    contenido: "",           │
+      │                          │    icono: "" (default 📋)   │
+      │                          │  }                          │
+      │                          │                             │
+      │                          │                      ┌──────┴──────┐
+      │                          │                      │  Modulo 4   │
+      │                          │                      │             │
+      │                          │  pantallas.push()    │ pantallas[]:│
+      │                          ├─────────────────────>│  (nuevo)    │
+      │                          │                      │             │
+      │                          │  DB.actualizarModulo()          │
+      │                          ├─────────────────────>│  Actualiza  │
+      │                          │                      │  local      │
+      │                          │                      └──────┬──────┘
+      │                          │                             │
+      │                          │                      ┌──────┴──────┐
+      │                          │                      │  Supabase   │
+      │                          │                      │             │
+      │                          │  SupabaseAPI        │ tabla:      │
+      │                          │  .updateModulo()    │ modulos     │
+      │                          ├─────────────────────>│             │
+      │                          │                      │ Sincroniza  │
+      │                          │                      └─────────────┘
+      │                          │
+      │                          │  closeModal()
+      │                          │  renderModulosEdit()
+      │                          │
+      │  Verifica tabla:         │
+      │  ✓ Nuevo apartado        │  showToast("✅ Apartado
+      │    visible               │   agregado correctamente")
+      │  ✓ Con icono             │
+      │  ✓ Con titulo y contenido│
+      │                          │
+      │                          │
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  FLUJO: ELIMINAR APARTADO                                                   │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    Admin                   pages/admin.html              Modelos de Datos
+      │                          │                             │
+      │  Click "🗑️ Eliminar"      │                             │
+      ├─────────────────────────>│                             │
+      │                          │                             │
+      │                          │  pedirEliminarApartado()     │
+      │                          │  - Muestra confirm()        │
+      │                          │  - Muestra nombre apartado  │
+      │                          │                             │
+      │                 ┌────────────────────────┐             │
+      │                 │  ¿Eliminar "Xxx"?     │             │
+      │                 │  [SÍ]      [NO]       │             │
+      │                 └────────────────────────┘             │
+      │                          │                             │
+      │  Click "SÍ"              │                             │
+      ├─────────────────────────>│                             │
+      │                          │  confirmarEliminarApartado() │
+      │                          │                             │
+      │                          │  - Obtén índice apartado    │
+      │                          │  - Obtén nombre para toast  │
+      │                          │                             │
+      │                          │                      ┌──────┴──────┐
+      │                          │                      │  Modulo 4   │
+      │                          │                      │             │
+      │                          │  pantallas.splice()  │ pantallas[]:│
+      │                          ├─────────────────────>│ (elimina)   │
+      │                          │                      │             │
+      │                          │  DB.actualizarModulo()          │
+      │                          ├─────────────────────>│  Actualiza  │
+      │                          │                      │  local      │
+      │                          │                      └──────┬──────┘
+      │                          │                             │
+      │                          │                      ┌──────┴──────┐
+      │                          │                      │  Supabase   │
+      │                          │                      │             │
+      │                          │  SupabaseAPI        │ tabla:      │
+      │                          │  .updateModulo()    │ modulos     │
+      │                          ├─────────────────────>│             │
+      │                          │                      │ Sincroniza  │
+      │                          │                      └─────────────┘
+      │                          │
+      │                          │  renderModulosEdit()
+      │
+      │  Verifica tabla:         │  showToast("🗑️ Apartado
+      │  ✓ Apartado eliminado    │   "Xxx" eliminado")
+      │  ✓ Tabla actualizada     │
+      │                          │
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  ESTRUCTURA: APARTADO EN MÓDULO                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    Módulo 4 (en DB)
+    {
+      id: "mod_4",
+      numero: 4,
+      titulo: "La seguridad es responsabilidad de todos",
+      descripcion: "...",
+      
+      pantallas: [                           ◄─── Array de APARTADOS
+        {
+          titulo: "Fundamentos de SST",
+          contenido: "...",
+          icono: "🎓"
+        },
+        {
+          titulo: "Riesgos Específicos",
+          contenido: "...",
+          icono: "⚠️"
+        },
+        {
+          titulo: "Programas SG-SST",
+          contenido: "...",
+          icono: "📋"
+        },
+        {
+          titulo: "Responsabilidades del Empleador",
+          contenido: "...",
+          icono: "🏢"
+        },
+        {
+          titulo: "Derechos y Deberes del Trabajador",
+          contenido: "...",
+          icono: "⚖️"
+        }
+      ],
+      
+      preguntas: [
+        { ... },
+        { ... },
+        { ... },
+        { ... }
+      ]
+    }
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  COMPONENTES DE INTERFAZ                                                    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    1. TABLA DE APARTADOS (en Panel Admin)
+       ┌──────────────────────────────────────────────────────┐
+       │ # │ Título              │ Icono │ Acciones           │
+       ├──────────────────────────────────────────────────────┤
+       │ 1 │ Fundamentos...      │  🎓   │ [✏️] [🗑️]          │
+       │ 2 │ Riesgos Específicos │  ⚠️   │ [✏️] [🗑️]          │
+       │ 3 │ Programas SG-SST    │  📋   │ [✏️] [🗑️]          │
+       │ 4 │ Responsabilidades.. │  🏢   │ [✏️] [🗑️]          │
+       │ 5 │ Derechos y Deberes..│  ⚖️   │ [✏️] [🗑️]          │
+       └──────────────────────────────────────────────────────┘
+       Botón: [✚ Agregar nuevo apartado]
+
+
+    2. MODAL: AGREGAR APARTADO
+       ┌────────────────────────────────────────┐
+       │  ✕  Agregar nuevo apartado            │
+       ├────────────────────────────────────────┤
+       │  Título del apartado                   │
+       │  [                                   ] │
+       │                                        │
+       │  Contenido (HTML permitido)            │
+       │  [                                   ] │
+       │  [                                   ] │
+       │  [                                   ] │
+       │  Puedes usar <strong>, <ul>, etc.    │
+       │                                        │
+       │  Icono (emoji)                         │
+       │  [        ]                            │
+       │                                        │
+       │  [+ Agregar apartado]  [Cancelar]     │
+       └────────────────────────────────────────┘
+
+
+    3. MODAL: CONFIRMAR ELIMINAR
+       ┌────────────────────────────────────────┐
+       │  ✕  ¿Eliminar apartado?               │
+       ├────────────────────────────────────────┤
+       │  🔺                                    │
+       │  Esta acción borrará permanentemente   │
+       │  este apartado del módulo.             │
+       │                                        │
+       │  [🗑️ Sí, eliminar]  [Cancelar]       │
+       └────────────────────────────────────────┘
+
+
+════════════════════════════════════════════════════════════════════════════════
