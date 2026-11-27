@@ -418,6 +418,51 @@
     </div>
   </div>
 
+  <!-- MODAL CARGAR ARCHIVO -->
+  <div class="modal-overlay" id="modal-cargar-archivo">
+    <div class="modal-box" style="max-width:500px">
+      <button class="modal-close" onclick="closeModal('modal-cargar-archivo')"><i class="fas fa-xmark"></i></button>
+      <h3 style="margin-bottom:1.2rem"><i class="fas fa-upload"></i> Cargar archivo</h3>
+      
+      <input type="hidden" id="new-file-mod-id" />
+      <input type="hidden" id="new-file-sesion-num" />
+      
+      <div class="form-group">
+        <label class="form-label">Tipo de archivo</label>
+        <select id="new-file-tipo" class="form-control form-select">
+          <option value="imagen">Imagen (JPG, PNG, GIF)</option>
+          <option value="presentacion">Presentación (PDF, PowerPoint)</option>
+          <option value="firma">Firma para certificado (PNG, JPG)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Seleccionar archivo</label>
+        <input type="file" id="new-file-input" class="form-control" accept="image/*,.pdf,.ppt,.pptx" />
+        <small class="text-muted">Máximo 10 MB</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Descripción (opcional)</label>
+        <input type="text" id="new-file-descripcion" class="form-control" placeholder="Ej. Logo del hospital" />
+      </div>
+
+      <div id="new-file-progreso" style="display:none; margin:1rem 0">
+        <div class="progress-container" style="height:6px">
+          <div class="progress-bar" style="width:0%;transition:width 0.3s"></div>
+        </div>
+        <small style="color:#666">Cargando...</small>
+      </div>
+
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary" onclick="cargarNuevoArchivo()" id="btn-cargar-archivo">
+          <i class="fas fa-upload"></i> Cargar
+        </button>
+        <button class="btn btn-outline" onclick="closeModal('modal-cargar-archivo')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js?v=2024-11-27-fix1"></script>
   <script src="../js/supabase-api.js?v=2024-11-27-fix1"></script>
@@ -758,6 +803,25 @@
                 `).join('')}
               </tbody>
             </table>
+            
+            <!-- SECCIÓN DE ARCHIVOS DEL MÓDULO -->
+            <div style="margin-top:2rem; padding-top:1.5rem; border-top:1px solid #ddd">
+              <h4 style="margin-bottom:1rem; color:#333"><i class="fas fa-file"></i> Archivos del módulo</h4>
+              
+              <div class="d-flex gap-2" style="margin-bottom:1rem; flex-wrap:wrap">
+                <button class="btn btn-sm btn-info" onclick="abrirCargarArchivo('${mod.id}', null, 'imagen')">
+                  <i class="fas fa-image"></i> Agregar imagen
+                </button>
+                <button class="btn btn-sm btn-info" onclick="abrirCargarArchivo('${mod.id}', null, 'presentacion')">
+                  <i class="fas fa-file-pdf"></i> Agregar presentación
+                </button>
+              </div>
+              
+              <!-- Lista de archivos cargados -->
+              <div id="lista-archivos-${mod.id}" class="lista-archivos" style="margin-top:1rem">
+                <small class="text-muted">Cargando archivos...</small>
+              </div>
+            </div>
           </div>
         `;
         container.appendChild(card);
@@ -914,6 +978,138 @@
       renderModulosEdit();
       showToast(`<i class="fas fa-trash-can"></i> Apartado "${apartTitulo}" eliminado.`);
     }
+
+    // ============================================================
+    // CARGA DE ARCHIVOS POR MÓDULO
+    // ============================================================
+    function abrirCargarArchivo(modId, sesionNum = null, tipoArchivo = 'imagen') {
+      document.getElementById('new-file-mod-id').value = modId;
+      document.getElementById('new-file-sesion-num').value = sesionNum || '';
+      document.getElementById('new-file-tipo').value = tipoArchivo;
+      document.getElementById('new-file-input').value = '';
+      document.getElementById('new-file-descripcion').value = '';
+      document.getElementById('modal-cargar-archivo').classList.add('active');
+    }
+
+    async function cargarNuevoArchivo() {
+      const modId = document.getElementById('new-file-mod-id').value;
+      const sesionNum = document.getElementById('new-file-sesion-num').value;
+      const tipo = document.getElementById('new-file-tipo').value;
+      const descripcion = document.getElementById('new-file-descripcion').value;
+      const inputArchivo = document.getElementById('new-file-input');
+      const archivo = inputArchivo.files[0];
+
+      if (!archivo) {
+        alert('Por favor selecciona un archivo');
+        return;
+      }
+
+      // Validar
+      const validacion = FileUploadManager.validarArchivo(archivo, tipo);
+      if (!validacion.valido) {
+        alert(validacion.error);
+        return;
+      }
+
+      // Mostrar progreso
+      document.getElementById('new-file-progreso').style.display = 'block';
+      document.getElementById('btn-cargar-archivo').disabled = true;
+
+      try {
+        // Cargar
+        const resultado = await FileUploadManager.cargarArchivo(
+          archivo,
+          tipo,
+          {
+            moduloId: modId,
+            sesionNum: sesionNum ? parseInt(sesionNum) : null,
+            cargadoPor: Auth.usuarioActual()?.id || 'admin',
+            descripcion: descripcion || null
+          }
+        );
+
+        if (resultado.ok) {
+          closeModal('modal-cargar-archivo');
+          showToast(`<i class="fas fa-check"></i> Archivo cargado: ${archivo.name}`);
+          
+          // Recargar lista de archivos
+          recargarArchivosModulo(modId);
+        } else {
+          alert(`Error: ${resultado.error}`);
+        }
+      } catch (error) {
+        alert(`Error cargando archivo: ${error.message}`);
+      } finally {
+        document.getElementById('new-file-progreso').style.display = 'none';
+        document.getElementById('btn-cargar-archivo').disabled = false;
+      }
+    }
+
+    async function recargarArchivosModulo(modId, sesionNum = null) {
+      try {
+        const resultado = await FileUploadManager.obtenerArchivos(modId, sesionNum);
+        
+        if (resultado.ok) {
+          const listaDiv = document.getElementById(`lista-archivos-${modId}`);
+          if (!listaDiv) return;
+
+          if (resultado.archivos.length === 0) {
+            listaDiv.innerHTML = '<small class="text-muted">No hay archivos cargados</small>';
+            return;
+          }
+
+          let html = '<div style="background:#f9f9f9;padding:1rem;border-radius:4px">';
+          resultado.archivos.forEach(archivo => {
+            const icono = archivo.tipo === 'imagen' ? 'fa-image' : 
+                          archivo.tipo === 'presentacion' ? 'fa-file-pdf' : 'fa-signature';
+            html += `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;border-bottom:1px solid #eee">
+                <div style="display:flex;align-items:center;gap:0.5rem">
+                  <i class="fas ${icono}"></i>
+                  <span style="font-size:0.9rem">${archivo.nombre_original}</span>
+                  <small style="color:#999">(${(archivo.tamano_bytes/1024).toFixed(1)} KB)</small>
+                </div>
+                <div style="display:flex;gap:0.5rem">
+                  <a href="${archivo.url_publica}" class="btn btn-sm btn-outline" download target="_blank">
+                    <i class="fas fa-download"></i>
+                  </a>
+                  <button class="btn btn-sm btn-danger" onclick="eliminarArchivoAdmin('${archivo.archivo_id}', '${modId}')">
+                    <i class="fas fa-trash-can"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          });
+          html += '</div>';
+          listaDiv.innerHTML = html;
+        }
+      } catch (error) {
+        console.error('Error recargar archivos:', error);
+      }
+    }
+
+    async function eliminarArchivoAdmin(archivoId, modId) {
+      if (!confirm('¿Eliminar este archivo?')) return;
+      
+      const resultado = await FileUploadManager.eliminarArchivo(archivoId);
+      if (resultado.ok) {
+        showToast('<i class="fas fa-trash-can"></i> Archivo eliminado');
+        recargarArchivosModulo(modId);
+      } else {
+        alert('Error: ' + resultado.error);
+      }
+    }
+
+    // Cargar archivos cuando se expande un módulo
+    const originalTogglePantallas = togglePantallas;
+    togglePantallas = function(id) {
+      originalTogglePantallas(id);
+      const modId = id.replace('pant-', '');
+      const listaDiv = document.getElementById(`lista-archivos-${modId}`);
+      if (listaDiv && listaDiv.innerHTML === '<small class="text-muted">Cargando archivos...</small>') {
+        recargarArchivosModulo(modId);
+      }
+    };
 
     // ============================================================
     // EDICIÓN DE PREGUNTAS
