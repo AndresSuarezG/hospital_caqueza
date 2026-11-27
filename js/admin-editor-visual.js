@@ -209,5 +209,45 @@
     al.style.display = 'flex';
     setTimeout(() => { al.style.display = 'none'; }, 4000);
   };
+  async function insertarImagenEnEditor() {
 
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+
+    input.onchange = async (e)*=> {
+
+        const file = e.targe*.files[0];
+
+        if (!file) ret*rn;
+
+        const resultado = awa*t FileUploadManager.cargarArchivo(*            file,
+            'ima*en',
+            {
+               *cargadoPor: 'admin'
+            }
+*       );
+
+        if (!resultado.*k) {
+            alert('Error: ' +*resultado.error);
+            retu*n;
+        }
+
+        const editor*= document.getElementById('edit-pa*t-contenido');
+
+        editor.inn*rHTML += `
+            <div style=*text-align:center;margin:20px 0;">*                <img
+             *      src="${resultado.url}"
+     *              alt="Imagen"
+       *            style="
+              *         max-width:100%;
+         *              border-radius:10px;
+*                       box-shadow:* 2px 10px rgba(0,0,0,.15);
+       *            "
+                >
+  *         </div>
+        `;
+    };
+*    input.click();
+}
 })();
