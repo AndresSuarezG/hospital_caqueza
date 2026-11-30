@@ -242,8 +242,6 @@
     <button class="btn btn-primary btn-lg" onclick="descargarPDF()"><i class="fas fa-arrow-down"></i> Descargar PDF</button>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/supabase-config.js?v=2024-11-27-cert1"></script>
   <script src="../js/database.js?v=2024-11-27-cert1"></script>
   <script src="../js/auth.js?v=2024-11-27-cert1"></script>
   <script>
@@ -313,6 +311,19 @@
       day: 'numeric', month: 'long', year: 'numeric'
     });
 
+    // ── Título según el tipo de formación del usuario ───────────
+    // Cambia la palabra "Inducción" por el tipo elegido en el registro
+    // (Inducción o Reinducción). Si el título no la contiene, se antepone el tipo.
+    function aplicarTipoFormacion(texto, tipo) {
+      return String(texto || '').replace(/(?:re)?inducci[oó]n/gi, m =>
+        m.charAt(0) === m.charAt(0).toLowerCase() ? tipo.toLowerCase() : tipo);
+    }
+    function tituloSegunFormacion(titulo, tipo) {
+      const t = String(titulo || '').trim();
+      if (/(?:re)?inducci[oó]n/i.test(t)) return aplicarTipoFormacion(t, tipo);
+      return (tipo + ' ' + t).trim();
+    }
+
     // ── Renderizar certificado ──────────────────────────────────
     function renderCertificado() {
       const cfg = getCertConfig();
@@ -321,9 +332,13 @@
       const cargo  = usuarioCompleto?.cargo     || '—';
       const area   = usuarioCompleto?.area      || '—';
 
+      // Tipo de formación del usuario (Inducción / Reinducción), elegido al registrarse
+      const tipoForm = (usuarioCompleto?.tipoFormacion || 'Inducción').trim();
+
       // Construir texto del cuerpo respetando [b]...[/b]
-      const cuerpoBase = cfg.textoCuerpo
+      const cuerpoBase = aplicarTipoFormacion(cfg.textoCuerpo, tipoForm)
         .replace(/\[b\](.*?)\[\/b\]/g, '<strong>$1</strong>');
+      const tituloCert = tituloSegunFormacion(cfg.titulo, tipoForm);
 
       document.getElementById('certificado-visual').innerHTML = `
         <!-- Franja superior con logo e institución -->
@@ -343,17 +358,17 @@
 
         <!-- Título -->
         <div class="cert-title-label">Certificado de aprobación</div>
-        <div class="cert-main-title">${cfg.titulo} ${anoActual}</div>
+        <div class="cert-main-title">${tituloCert} ${anoActual}</div>
         <div class="cert-subtitle">${cfg.subtitulo}</div>
 
         <div class="cert-certifica">La institución certifica que:</div>
-        <div class="cert-nombre">${nombre}</div>
+        <div class="cert-nombre">${escHtml(nombre)}</div>
 
         <div class="cert-cuerpo">
-          con documento de identidad N.° <strong>${doc}</strong>,
-          cargo <strong>${cargo}</strong>,
-          área de <strong>${area}</strong>,
-          ${cuerpoBase} <strong>${usuarioCompleto?.tipoFormacion || 'Inducción'}</strong>.
+          con documento de identidad N.° <strong>${escHtml(doc)}</strong>,
+          cargo <strong>${escHtml(cargo)}</strong>,
+          área de <strong>${escHtml(area)}</strong>,
+          ${cuerpoBase} <strong>${escHtml(tipoForm)}</strong>.
         </div>
 
         <!-- Módulos -->
