@@ -195,10 +195,6 @@
             </label>
           </div>
 
-          <div class="form-hint mt-1" style="font-size:0.8rem; color: var(--gris-texto);">
-            <strong>IMPORTANTE:</strong> Tu usuario y contraseña inicial serán tu <strong>número de documento</strong>.
-          </div>
-
           <button class="btn btn-success btn-block btn-lg mt-2" onclick="doRegister()" id="btn-register">
             <i class="fas fa-circle-check"></i> Registrarme
           </button>
@@ -315,8 +311,7 @@
       }
 
       // Éxito
-      successEl.innerHTML = `<i class="fas fa-circle-check"></i> <strong>Registro exitoso.</strong> Tu usuario es: <code>${datos.documento}</code>. 
-        Tu contraseña inicial es también tu número de documento. ¡Bienvenido/a!`;
+      successEl.innerHTML = `<i class="fas fa-circle-check"></i> <strong>Registro exitoso.</strong> Ya puedes iniciar sesión. ¡Bienvenido/a!`;
       successEl.style.display = 'flex';
 
       // Limpiar formulario
