@@ -107,8 +107,6 @@
     <span><i class="fas fa-lock"></i> Todos los derechos reservados</span>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/supabase-config.js"></script>
   <script src="../js/database.js"></script>
   <script src="../js/auth.js"></script>
   <script>
@@ -131,7 +129,7 @@
       await DB.init();
 
     // 3. Actualizar navbar
-    document.getElementById('nav-username').innerHTML = '<i class="fas fa-user"></i> ' + usuario.nombre.split(' ')[0];
+    document.getElementById('nav-username').innerHTML = '<i class="fas fa-user"></i> ' + escHtml(usuario.nombre.split(' ')[0]);
 
     // 4. Renderizar bienvenida
     document.getElementById('welcome-name').textContent = '¡Hola, ' + usuario.nombre + '!';
@@ -140,7 +138,7 @@
     const usuarioCompleto = DB.findUsuarioById(usuario.id);
     if (usuarioCompleto) {
       document.getElementById('welcome-sede').innerHTML =
-        '<i class="fas fa-location-dot"></i> ' + usuarioCompleto.sede + '  &bull;  <i class="fas fa-briefcase"></i> ' + usuarioCompleto.cargo;
+        '<i class="fas fa-location-dot"></i> ' + escHtml(usuarioCompleto.sede) + '  &bull;  <i class="fas fa-briefcase"></i> ' + escHtml(usuarioCompleto.cargo);
     }
 
     // 5. Calcular y mostrar progreso
