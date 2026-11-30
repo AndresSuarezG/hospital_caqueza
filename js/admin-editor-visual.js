@@ -18,7 +18,8 @@
     .rte-editor:focus{border-color:#1565C0;box-shadow:0 0 0 3px rgba(21,101,192,.15)}
     .rte-editor ul,.rte-editor ol{margin:.4rem 0 .4rem 1.4rem}
     .rte-editor p{margin:0 0 .6rem}
-    .rte-single{min-height:70px}`;
+    .rte-single{min-height:70px}
+    .rte-editor img{max-width:100%;height:auto;border-radius:8px;display:block;margin:.5rem 0}`;
   const st = document.createElement('style');
   st.textContent = css;
   document.head.appendChild(st);
@@ -55,6 +56,70 @@
     return c.textContent.replace(/\s+/g, ' ').trim();
   }
 
+
+  // ---------- Pegar imágenes (Ctrl+V) → se suben a Supabase Storage ----------
+  const BUCKET_IMG = 'modulos-img';
+  const IMG_ESTILO = 'max-width:100%;height:auto;border-radius:8px;margin:.5rem 0';
+
+  /** Reduce la imagen (máx. 1100 px de ancho) y la pasa a JPEG para que pese poco */
+  async function prepararImagen(file) {
+    if (file.type === 'image/gif') return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, 1100 / bmp.width);
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k);
+      c.height = Math.round(bmp.height * k);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+      return blob || file;
+    } catch (_) { return file; }
+  }
+
+  /** Sube la imagen al bucket público y devuelve su URL */
+  async function subirImagen(file, carpeta) {
+    const blob = await prepararImagen(file);
+    if (blob.size > 2 * 1024 * 1024) throw new Error('La imagen pesa más de 2 MB.');
+    const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+    const nombre = (carpeta ? carpeta + '/' : '') + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    const base = SGSST_CFG.url.replace(/\/+$/, '');
+    const res = await fetch(base + '/storage/v1/object/' + BUCKET_IMG + '/' + nombre, {
+      method: 'POST',
+      headers: { apikey: SGSST_CFG.key, 'Content-Type': blob.type, 'x-upsert': 'false' },
+      body: blob
+    });
+    if (!res.ok) {
+      let m = '';
+      try { const j = await res.json(); m = j.message || j.error || ''; } catch (_) {}
+      throw new Error(m || ('HTTP ' + res.status));
+    }
+    return base + '/storage/v1/object/public/' + BUCKET_IMG + '/' + nombre;
+  }
+
+  window.subirImagenSupabase = subirImagen;   // la usa también la firma del certificado
+
+  /** Inserta una imagen pegada en la posición del cursor */
+  async function insertarImagenPegada(ed, file) {
+    const id = 'up_' + Math.random().toString(36).slice(2, 8);
+    document.execCommand('insertHTML', false,
+      '<span id="' + id + '" data-subiendo="1" style="color:#78909c">⏳ Subiendo imagen…</span>');
+    const marca = ed.querySelector('#' + id);
+    try {
+      const url = await subirImagen(file);
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = 'Imagen';
+      img.setAttribute('style', IMG_ESTILO);
+      if (marca) marca.replaceWith(img);
+    } catch (e) {
+      if (marca) marca.remove();
+      alert('No se pudo subir la imagen: ' + e.message);
+    }
+  }
+
   // ---------- Convertir las cajas de texto en editores visuales ----------
   function botones(lista) {
     const defs = {
@@ -83,7 +148,11 @@
   function iniciarEditores() {
     convertir('edit-pant-contenido', 'Contenido',
       ['bold', 'italic', 'insertUnorderedList', 'insertOrderedList', 'removeFormat'],
-      'Escribe normalmente. Selecciona un texto y usa los botones para negrita, cursiva o listas.', false);
+      'Escribe normalmente. Selecciona un texto y usa los botones para negrita, cursiva o listas. Puedes pegar imágenes con Ctrl+V.', false);
+
+    convertir('new-apart-contenido', 'Contenido',
+      ['bold', 'italic', 'insertUnorderedList', 'insertOrderedList', 'removeFormat'],
+      'Escribe normalmente. Selecciona un texto y usa los botones para negrita, cursiva o listas. Puedes pegar imágenes con Ctrl+V.', false);
 
     convertir('ce-cuerpo', 'Texto del cuerpo',
       ['bold'],
@@ -104,8 +173,13 @@
       // Pegar siempre como texto simple (evita traer formatos raros de Word o páginas web)
       ed.addEventListener('paste', e => {
         e.preventDefault();
-        const t = (e.clipboardData || window.clipboardData).getData('text/plain');
-        document.execCommand('insertText', false, t);
+        const cd = e.clipboardData || window.clipboardData;
+        const imagenes = Array.from((cd && cd.files) || []).filter(f => f.type.startsWith('image/'));
+        if (imagenes.length && !ed.classList.contains('rte-single')) {
+          imagenes.forEach(f => insertarImagenPegada(ed, f));      // Ctrl+V con imagen
+          return;
+        }
+        document.execCommand('insertText', false, cd.getData('text/plain'));
       });
       // El texto del certificado es de un solo párrafo
       if (ed.classList.contains('rte-single')) {
@@ -132,20 +206,66 @@
   };
 
   window.guardarPantalla = function () {
+    if (document.querySelector('#edit-pant-contenido [data-subiendo]')) {
+      alert('Espera a que termine de subir la imagen y vuelve a guardar.');
+      return;
+    }
     const modId = document.getElementById('edit-mod-id').value;
     const pantIdx = parseInt(document.getElementById('edit-pant-idx').value);
     const mod = DB.getModuloById(modId);
     const pantallas = [...mod.pantallas];
+    const edCont = document.getElementById('edit-pant-contenido');
+    if (!document.getElementById('edit-pant-titulo').value.trim()) { alert('Escribe el título de la pantalla.'); return; }
+    if (!edCont.textContent.trim() && !edCont.querySelector('img')) { alert('La pantalla no puede quedar sin contenido.'); return; }
     pantallas[pantIdx] = {
       ...pantallas[pantIdx],
       titulo: document.getElementById('edit-pant-titulo').value.trim(),
-      contenido: limpiarHTML(document.getElementById('edit-pant-contenido').innerHTML),
+      contenido: limpiarHTML(edCont.innerHTML),
       icono: document.getElementById('edit-pant-icono').value.trim()
     };
     DB.actualizarModulo(modId, { pantallas });   // guarda también en Supabase
     closeModal('modal-editar-pantalla');
     renderModulosEdit();
     showToast('<i class="fas fa-circle-check"></i> Pantalla actualizada correctamente.');
+  };
+
+  // Agregar nuevo apartado (también con editor visual)
+  window.abrirAgregarApartado = function (modId) {
+    document.getElementById('new-apart-mod-id').value = modId;
+    document.getElementById('new-apart-titulo').value = '';
+    document.getElementById('new-apart-contenido').innerHTML = '';
+    document.getElementById('new-apart-icono').value = '';
+    document.getElementById('modal-agregar-apartado').classList.add('active');
+    setTimeout(() => document.getElementById('new-apart-titulo').focus(), 50);
+  };
+
+  window.guardarNuevoApartado = function () {
+    const ed = document.getElementById('new-apart-contenido');
+    if (ed.querySelector('[data-subiendo]')) {
+      alert('Espera a que termine de subir la imagen y vuelve a guardar.');
+      return;
+    }
+    const modId = document.getElementById('new-apart-mod-id').value;
+    const titulo = document.getElementById('new-apart-titulo').value.trim();
+    const contenido = limpiarHTML(ed.innerHTML);
+    const icono = document.getElementById('new-apart-icono').value.trim();
+
+    if (!titulo) {
+      alert('Por favor ingresa un título para el apartado.');
+      document.getElementById('new-apart-titulo').focus();
+      return;
+    }
+    if (!ed.textContent.trim() && !ed.querySelector('img')) {
+      alert('Por favor ingresa contenido para el apartado.');
+      ed.focus();
+      return;
+    }
+
+    const mod = DB.getModuloById(modId);
+    DB.actualizarModulo(modId, { pantallas: [...mod.pantallas, { titulo, contenido, icono: icono || '📋' }] });   // guarda también en Supabase
+    closeModal('modal-agregar-apartado');
+    renderModulosEdit();
+    showToast('<i class="fas fa-plus"></i> Apartado agregado correctamente.');
   };
 
   // Preguntas: los textos con comillas ya no rompen los campos
@@ -184,12 +304,14 @@
     document.getElementById('ce-firma-cargo').value = cfg.firmaCargo;
     document.getElementById('ce-firma-entidad').value = cfg.firmaEntidad;
     document.getElementById('ce-prefijo').value = cfg.prefijoCodigo;
+    if (typeof cargarFirmaExistenteEnAdmin === 'function') cargarFirmaExistenteEnAdmin();
     renderCertPreview(cfg);
   };
 
   window.guardarCertConfig = function () {
     const v = id => document.getElementById(id).value.trim();
     const cfg = {
+      ...JSON.parse(localStorage.getItem(CERT_CONFIG_KEY) || '{}'),   // conserva la imagen de la firma
       titulo:        v('ce-titulo')        || CERT_DEFAULTS.titulo,
       subtitulo:     v('ce-subtitulo')     || CERT_DEFAULTS.subtitulo,
       institucion:   v('ce-institucion')   || CERT_DEFAULTS.institucion,
