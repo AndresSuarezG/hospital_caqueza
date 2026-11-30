@@ -279,7 +279,7 @@ const DB = {
         tipoFormacion: 'Inducción',
         aceptaPrivacidad: true,
         username: 'admin',
-        password: 'admin2026',
+        password: '',   // la contraseña real se guarda cifrada en Supabase
         rol: 'admin',
         fechaRegistro: new Date().toISOString(),
         activo: true
@@ -1374,6 +1374,13 @@ function iconify(html) {
 // Exportar para uso global
 window.DB = DB;
 window.renderIcon = renderIcon;
+
+/** Escapa texto de usuarios antes de pintarlo con innerHTML (evita inyección de código) */
+window.escHtml = function (s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+};
 window.iconify = iconify;
 
 
@@ -1579,6 +1586,14 @@ Object.assign(DB, {
   // ---------------- MÓDULOS ----------------
 
   async _pushModulo(m) {
+    // Cola: los guardados se envían uno tras otro, en orden (evita que uno viejo pise a uno nuevo)
+    const previo = this._colaPush || Promise.resolve();
+    const mio = previo.catch(() => {}).then(() => this._pushModuloReal(m));
+    this._colaPush = mio.catch(() => {});
+    return mio;
+  },
+
+  async _pushModuloReal(m) {
     const t = this._token();
     if (!t || !this._cache.esAdmin) return;
     const r = await SB.rpc('sg_guardar_modulo', {
