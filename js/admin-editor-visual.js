@@ -389,7 +389,7 @@
         </div>
         <div class="cert-mini-body">
           <div class="cert-mini-label">CERTIFICADO DE APROBACIÓN</div>
-          <div class="cert-mini-title">${e(titulo)} ${ano}</div>
+          <div class="cert-mini-title">${e(/\b(19|20)\d{2}\b/.test(titulo) ? titulo : titulo + ' ' + ano)}</div>
           <div class="cert-mini-subtitle">${e(cfg.subtitulo)}</div>
           <div class="cert-mini-certifica">La institución certifica que:</div>
           <div class="cert-mini-nombre">[ Nombre del participante ]</div>
