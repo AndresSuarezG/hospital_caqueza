@@ -305,7 +305,8 @@
     document.getElementById('ce-firma-entidad').value = cfg.firmaEntidad;
     document.getElementById('ce-prefijo').value = cfg.prefijoCodigo;
     if (typeof cargarFirmaExistenteEnAdmin === 'function') cargarFirmaExistenteEnAdmin();
-    renderCertPreview(cfg);
+    prepararVistaPreviaCert();
+    window.renderCertPreview(cfg);
   };
 
   window.guardarCertConfig = function () {
@@ -331,5 +332,140 @@
     al.style.display = 'flex';
     setTimeout(() => { al.style.display = 'none'; }, 4000);
   };
+
+
+  // ───────────────────────── Vista previa del certificado ─────────────────────────
+  // Lee los campos del formulario tal como están ahora (aunque no se hayan guardado)
+  function leerCertFormulario() {
+    const v = id => (document.getElementById(id) ? document.getElementById(id).value.trim() : '');
+    const guardada = JSON.parse(localStorage.getItem(CERT_CONFIG_KEY) || '{}');
+    return {
+      ...guardada,   // conserva la imagen de la firma
+      titulo:        v('ce-titulo')        || CERT_DEFAULTS.titulo,
+      subtitulo:     v('ce-subtitulo')     || CERT_DEFAULTS.subtitulo,
+      institucion:   v('ce-institucion')   || CERT_DEFAULTS.institucion,
+      textoCuerpo:   htmlACert(document.getElementById('ce-cuerpo')) || CERT_DEFAULTS.textoCuerpo,
+      vigencia:      v('ce-vigencia')      || CERT_DEFAULTS.vigencia,
+      horas:         v('ce-horas')         || CERT_DEFAULTS.horas,
+      firmaNombre:   v('ce-firma-nombre')  || CERT_DEFAULTS.firmaNombre,
+      firmaCargo:    v('ce-firma-cargo')   || CERT_DEFAULTS.firmaCargo,
+      firmaEntidad:  v('ce-firma-entidad') || CERT_DEFAULTS.firmaEntidad,
+      prefijoCodigo: v('ce-prefijo')       || CERT_DEFAULTS.prefijoCodigo
+    };
+  }
+  window.leerCertFormulario = leerCertFormulario;
+
+  function tipoVistaPrevia() {
+    const sel = document.getElementById('cert-preview-tipo');
+    return sel ? sel.value : 'Inducción';
+  }
+  function aplicarTipoCert(texto, tipo) {
+    return String(texto || '').replace(/(?:re)?inducci[oó]n/gi, m =>
+      m.charAt(0) === m.charAt(0).toLowerCase() ? tipo.toLowerCase() : tipo);
+  }
+
+  // Miniatura del certificado (reemplaza a la de admin.html): usa los campos actuales,
+  // muestra la firma subida y permite ver el título como Inducción o Reinducción.
+  window.renderCertPreview = function (cfg) {
+    const box = document.getElementById('cert-preview-mini');
+    if (!box) return;
+    cfg = cfg || leerCertFormulario();
+    const tipo = tipoVistaPrevia();
+    const ano = new Date().getFullYear();
+    const e = escHTML;
+    let titulo = String(cfg.titulo || '');
+    titulo = /(?:re)?inducci[oó]n/i.test(titulo) ? aplicarTipoCert(titulo, tipo) : (tipo + ' ' + titulo).trim();
+    const cuerpo = e(aplicarTipoCert(cfg.textoCuerpo, tipo)).replace(/\[b\]/g, '<strong>').replace(/\[\/b\]/g, '</strong>');
+    const firmaImg = cfg.firmaImagenUrl
+      ? `<img src="${e(cfg.firmaImagenUrl)}" alt="Firma" style="max-width:90px;max-height:38px;object-fit:contain;display:block;margin:0 auto 2px" />` : '';
+    box.innerHTML = `
+      <div class="cert-mini-box">
+        <div class="cert-mini-stripe">
+          <img src="../img/logo_sst.jpg" alt="SST" class="cert-mini-logo" />
+          <div>
+            <div class="cert-mini-inst">${e(cfg.institucion)}</div>
+            <div class="cert-mini-sub">Cundinamarca – Colombia</div>
+          </div>
+        </div>
+        <div class="cert-mini-body">
+          <div class="cert-mini-label">CERTIFICADO DE APROBACIÓN</div>
+          <div class="cert-mini-title">${e(titulo)} ${ano}</div>
+          <div class="cert-mini-subtitle">${e(cfg.subtitulo)}</div>
+          <div class="cert-mini-certifica">La institución certifica que:</div>
+          <div class="cert-mini-nombre">[ Nombre del participante ]</div>
+          <div class="cert-mini-cuerpo">
+            con documento N.° [doc], cargo [cargo], área [área],<br>${cuerpo} <strong>${e(tipo)}</strong>.
+          </div>
+          <div class="cert-mini-info">
+            <span><i class="fas fa-calendar"></i> Fecha de emisión</span>
+            <span><i class="fas fa-stopwatch"></i> ${e(cfg.vigencia)}</span>
+            <span><i class="fas fa-clock"></i> ${e(cfg.horas)}</span>
+          </div>
+          <div class="cert-mini-firma">
+            ${firmaImg}
+            <div class="cert-mini-firma-linea"></div>
+            <div class="cert-mini-firma-txt">${e(cfg.firmaNombre)}</div>
+            <div class="cert-mini-firma-cargo">${e(cfg.firmaCargo)}</div>
+          </div>
+          <div class="cert-mini-codigo">${e(cfg.prefijoCodigo)}XXXXXXXX</div>
+        </div>
+      </div>`;
+  };
+
+  function refrescarVistaPrevia() { window.renderCertPreview(leerCertFormulario()); }
+
+  // Abre el certificado completo con datos de ejemplo y lo que hay ahora en el formulario
+  window.abrirCertificadoCompleto = function () {
+    try {
+      localStorage.setItem('sgsstdb_cert_draft', JSON.stringify({ cfg: leerCertFormulario(), tipo: tipoVistaPrevia() }));
+    } catch (err) { /* sin almacenamiento: se verá lo ya guardado */ }
+    const w = window.open('certificado.html?preview=1', '_blank');   // sin noopener: la nueva pestaña hereda la sesión
+    if (!w) window.location.href = 'certificado.html?preview=1';     // ventanas emergentes bloqueadas
+  };
+
+  let vistaPreviaLista = false;
+  function prepararVistaPreviaCert() {
+    if (vistaPreviaLista) return;
+    vistaPreviaLista = true;
+    // Selector Inducción / Reinducción
+    const mini = document.getElementById('cert-preview-mini');
+    if (mini && !document.getElementById('cert-preview-tipo')) {
+      const fila = document.createElement('div');
+      fila.className = 'form-group';
+      fila.innerHTML = `<label class="form-label" for="cert-preview-tipo">Ver como</label>
+        <select id="cert-preview-tipo" class="form-control">
+          <option value="Inducción">Inducción (nuevo ingreso)</option>
+          <option value="Reinducción">Reinducción</option>
+        </select>`;
+      mini.parentNode.insertBefore(fila, mini);
+      document.getElementById('cert-preview-tipo').addEventListener('change', refrescarVistaPrevia);
+    }
+    // El enlace antiguo no funcionaba para el admin: ahora es un botón
+    const viejo = document.querySelector('a[href="certificado.html"]');
+    if (viejo) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = viejo.className;
+      b.innerHTML = '<i class="fas fa-up-right-from-square"></i> Ver certificado completo';
+      b.addEventListener('click', window.abrirCertificadoCompleto);
+      viejo.replaceWith(b);
+    }
+    // Vista previa en vivo mientras el admin escribe
+    ['ce-titulo','ce-subtitulo','ce-institucion','ce-cuerpo','ce-vigencia','ce-horas',
+     'ce-firma-nombre','ce-firma-cargo','ce-firma-entidad','ce-prefijo'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      ['input','keyup','change'].forEach(ev => el.addEventListener(ev, refrescarVistaPrevia));
+    });
+    // Al subir o quitar la firma también se actualiza
+    if (typeof window.cargarFirmaExistenteEnAdmin === 'function') {
+      const orig = window.cargarFirmaExistenteEnAdmin;
+      window.cargarFirmaExistenteEnAdmin = function () { orig.apply(this, arguments); refrescarVistaPrevia(); };
+    }
+    if (typeof window.eliminarFirmaAdmin === 'function') {
+      const origDel = window.eliminarFirmaAdmin;
+      window.eliminarFirmaAdmin = async function () { await origDel.apply(this, arguments); refrescarVistaPrevia(); };
+    }
+  }
 
 })();
