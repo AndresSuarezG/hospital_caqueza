@@ -253,16 +253,27 @@
     if (!Auth.requerirAuth()) throw new Error('No autenticado');
     const usuario = Auth.getUsuarioActual();
 
+    // Modo vista previa: el administrador ve el certificado con datos de ejemplo
+    // (y con los cambios aún sin guardar que tenga en el panel).
+    const esPreview = new URLSearchParams(location.search).get('preview') === '1' && Auth.esAdmin();
+    let borrador = null;
+    if (esPreview) {
+      try { borrador = JSON.parse(localStorage.getItem('sgsstdb_cert_draft') || 'null'); } catch (e) { borrador = null; }
+    }
+
     (async () => {
       await DB.init();
 
-    if (!DB.todoAprobado(usuario.id)) {
+    if (!esPreview && !DB.todoAprobado(usuario.id)) {
       alert('Debes aprobar todos los módulos antes de descargar el certificado.');
       window.location.href = 'dashboard.html';
       return;
     }
 
-    const usuarioCompleto = DB.findUsuarioById(usuario.id);
+    const usuarioCompleto = esPreview
+      ? { nombre: 'Nombre del Participante', documento: '1.234.567.890', cargo: 'Cargo del participante',
+          area: 'Área o servicio', tipoFormacion: (borrador && borrador.tipo) || 'Inducción' }
+      : DB.findUsuarioById(usuario.id);
     const prog    = DB.getProgreso(usuario.id);
     const modulos = DB.getModulos();
 
@@ -270,6 +281,9 @@
     const CERT_CONFIG_KEY = 'sgsstdb_cert_config';
     function getCertConfig() {
       const raw = localStorage.getItem(CERT_CONFIG_KEY);
+      if (esPreview && borrador && borrador.cfg) {
+        return { ...(raw ? JSON.parse(raw) : {}), ...borrador.cfg };
+      }
       return raw ? JSON.parse(raw) : {
         titulo: 'Inducción SG-SST',
         subtitulo: 'Sistema de Gestión de Seguridad y Salud en el Trabajo',
@@ -411,6 +425,17 @@
 
     renderCertificado();
 
+    if (esPreview) {
+      const aviso = document.createElement('div');
+      aviso.style.cssText = 'background:#FFF8E1;border:2px solid #F9A825;color:#5D4037;padding:.7rem 1rem;margin:1rem auto;max-width:1000px;border-radius:8px;text-align:center;font-weight:600';
+      aviso.innerHTML = '<i class="fas fa-eye"></i> VISTA PREVIA DEL ADMINISTRADOR · Datos de ejemplo y cambios aún sin guardar.';
+      document.querySelector('.cert-preview-wrapper').before(aviso);
+      document.querySelectorAll('button[onclick*="dashboard.html"]').forEach(b => {
+        b.setAttribute('onclick', "window.location.href='admin.html'");
+        b.innerHTML = '<i class="fas fa-arrow-left"></i> Volver al panel';
+      });
+    }
+
     /* ============================================================
        DESCARGA PDF — captura html2canvas → jsPDF
        Garantiza que el PDF sea IDÉNTICO a la vista previa en pantalla
@@ -476,7 +501,7 @@
 
 
     // Auto-descargar al ingresar a la pagina del certificado
-    setTimeout(() => descargarPDF(), 1200);
+    if (!esPreview) setTimeout(() => descargarPDF(), 1200);
 
     // Hacer descargarPDF accesible globalmente para los botones onclick
     window.descargarPDF = descargarPDF;
