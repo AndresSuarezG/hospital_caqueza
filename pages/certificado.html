@@ -372,7 +372,7 @@
 
         <!-- Título -->
         <div class="cert-title-label">Certificado de aprobación</div>
-        <div class="cert-main-title">${tituloCert} ${anoActual}</div>
+        <div class="cert-main-title">${/\b(19|20)\d{2}\b/.test(tituloCert) ? tituloCert : tituloCert + ' ' + anoActual}</div>
         <div class="cert-subtitle">${cfg.subtitulo}</div>
 
         <div class="cert-certifica">La institución certifica que:</div>
