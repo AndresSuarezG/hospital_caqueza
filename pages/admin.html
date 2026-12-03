@@ -118,6 +118,14 @@
             </tbody>
           </table>
         </div>
+        <div id="paginacion-usuarios" style="display:none;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:.9rem 1rem;border-top:1px solid var(--gris-borde, #e5e7eb)">
+          <span id="pag-info" class="text-muted" style="font-size:.85rem"></span>
+          <div style="display:flex;align-items:center;gap:.5rem">
+            <button class="btn btn-sm btn-outline" id="pag-prev" onclick="cambiarPaginaUsuarios(-1)"><i class="fas fa-chevron-left"></i> Anterior</button>
+            <span id="pag-num" style="font-weight:700;font-size:.85rem"></span>
+            <button class="btn btn-sm btn-outline" id="pag-next" onclick="cambiarPaginaUsuarios(1)">Siguiente <i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
         <div id="tabla-vacia" class="text-center" style="padding:2rem;display:none;color:var(--gris-texto)">
           <i class="fas fa-face-frown"></i> No se encontraron usuarios con los filtros aplicados.
         </div>
@@ -502,16 +510,43 @@
       llenarTablaUsuarios(usuarios);
     }
 
-    function llenarTablaUsuarios(usuarios) {
+    // Paginación de la tabla (solo la vista; el Excel exporta a TODOS los usuarios)
+    const USUARIOS_POR_PAGINA = 20;
+    let _usuariosVista = [];
+    let _paginaUsuarios = 1;
+
+    function cambiarPaginaUsuarios(delta) {
+      _paginaUsuarios += delta;
+      llenarTablaUsuarios(_usuariosVista);
+      const t = document.getElementById('tabla-usuarios');
+      if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+
+    function llenarTablaUsuarios(todos) {
       const modulos = DB.getModulos();
       const tbody = document.getElementById('tbody-usuarios');
+      const pager = document.getElementById('paginacion-usuarios');
       tbody.innerHTML = '';
+      _usuariosVista = todos;
 
-      if (usuarios.length === 0) {
+      if (todos.length === 0) {
         document.getElementById('tabla-vacia').style.display = 'block';
+        pager.style.display = 'none';
         return;
       }
       document.getElementById('tabla-vacia').style.display = 'none';
+
+      const totalPaginas = Math.max(1, Math.ceil(todos.length / USUARIOS_POR_PAGINA));
+      _paginaUsuarios = Math.min(Math.max(1, _paginaUsuarios), totalPaginas);
+      const ini = (_paginaUsuarios - 1) * USUARIOS_POR_PAGINA;
+      const usuarios = todos.slice(ini, ini + USUARIOS_POR_PAGINA);
+
+      pager.style.display = totalPaginas > 1 ? 'flex' : 'none';
+      document.getElementById('pag-info').textContent =
+        `Mostrando ${ini + 1}–${ini + usuarios.length} de ${todos.length} usuarios`;
+      document.getElementById('pag-num').textContent = `Página ${_paginaUsuarios} de ${totalPaginas}`;
+      document.getElementById('pag-prev').disabled = _paginaUsuarios <= 1;
+      document.getElementById('pag-next').disabled = _paginaUsuarios >= totalPaginas;
 
       usuarios.forEach(u => {
         const prog = DB.getProgreso(u.id);
@@ -586,6 +621,7 @@
         });
       }
 
+      _paginaUsuarios = 1;   // al cambiar un filtro se vuelve a la primera página
       llenarTablaUsuarios(usuarios);
     }
 
@@ -1298,6 +1334,6 @@
         </div>`;
     }
   </script>
-  <script src="../js/admin-editor-visual.js?v=2026-12-02-cert"></script>
+  <script src="../js/admin-editor-visual.js?v=2026-12-02-cert2"></script>
 </body>
 </html>
