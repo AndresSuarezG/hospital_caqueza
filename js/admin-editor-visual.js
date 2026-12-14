@@ -397,7 +397,6 @@
             con documento N.° [doc], cargo [cargo], área [área],<br>${cuerpo} <strong>${e(tipo)}</strong>.
           </div>
           <div class="cert-mini-info">
-            <span><i class="fas fa-calendar"></i> Fecha de emisión</span>
             <span><i class="fas fa-stopwatch"></i> ${e(cfg.vigencia)}</span>
             <span><i class="fas fa-clock"></i> ${e(cfg.horas)}</span>
           </div>
