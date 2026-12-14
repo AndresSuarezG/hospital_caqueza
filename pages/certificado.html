@@ -313,18 +313,6 @@
     const codigoCert = generarCodigo(usuario.id);
     const anoActual  = new Date().getFullYear();
 
-    // Fecha de la última aprobación
-    let fechaAprobacion = new Date();
-    modulos.forEach(m => {
-      if (prog.modulos[m.id]?.fechaAprobacion) {
-        const fa = new Date(prog.modulos[m.id].fechaAprobacion);
-        if (fa > fechaAprobacion) fechaAprobacion = fa;
-      }
-    });
-    const fechaFormato = fechaAprobacion.toLocaleDateString('es-CO', {
-      day: 'numeric', month: 'long', year: 'numeric'
-    });
-
     // ── Título según el tipo de formación del usuario ───────────
     // Cambia la palabra "Inducción" por el tipo elegido en el registro
     // (Inducción o Reinducción). Si el título no la contiene, se antepone el tipo.
@@ -395,10 +383,6 @@
 
         <!-- Datos -->
         <div class="cert-info-row">
-          <div class="cert-info-item">
-            <span class="cert-info-label">Fecha de emisión</span>
-            <span class="cert-info-value">${fechaFormato}</span>
-          </div>
           <div class="cert-info-item">
             <span class="cert-info-label">Vigencia</span>
             <span class="cert-info-value">${cfg.vigencia}</span>
